@@ -112,7 +112,7 @@ jobs:
         run: bash -x ./build-scripts/install.sh
       - name: Build
         run: bash -x ./build-scripts/build.sh
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           flags: ruby
@@ -187,7 +187,7 @@ jobs:
             echo "| Function coverage | $(jq '.total.functions.pct' coverage-js/coverage-summary.json) % |"
             echo "| Branch coverage | $(jq '.total.branches.pct' coverage-js/coverage-summary.json) % |"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         with:
           files: coverage-js/lcov.info
           flags: javascript
