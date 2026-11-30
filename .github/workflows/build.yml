@@ -120,7 +120,7 @@ jobs:
       # E2E runs even when the Ruby tests failed, so a Ruby regression cannot hide a
       # broken UI; it is skipped only when install failed (no Redmine to test).
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         with:
           node-version: 24
@@ -162,7 +162,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -205,7 +205,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
