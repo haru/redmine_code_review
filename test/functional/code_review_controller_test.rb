@@ -547,4 +547,22 @@ class CodeReviewControllerTest < ActionController::TestCase
       assert_equal "1", cr_marker(response.body, "diff-view")["data-cr-attachment-id"]
     end
   end
+
+  context "forgery protection" do
+    setup do
+      ActionController::Base.allow_forgery_protection = true
+    end
+
+    teardown do
+      ActionController::Base.allow_forgery_protection = false
+    end
+
+    should "reject a POST without an authenticity token" do
+      @request.session[:user_id] = 1
+      assert_no_difference "CodeReview.count" do
+        post :new, params: { id: 1, review: { line: 1, change_id: 1, comment: "csrf", subject: "csrf" } }
+      end
+      assert_response :unprocessable_content
+    end
+  end
 end
