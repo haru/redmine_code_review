@@ -18,11 +18,10 @@
 require "simplecov"
 require "simplecov-cobertura"
 
-SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter[
-  SimpleCov.formatter = SimpleCov::Formatter::CoberturaFormatter,
+SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter.new([
+  SimpleCov::Formatter::CoberturaFormatter,
   SimpleCov::Formatter::HTMLFormatter
-# Coveralls::SimpleCov::Formatter
-]
+])
 
 SimpleCov.start do
   root File.expand_path(File.dirname(__FILE__) + "/..")
@@ -41,6 +40,8 @@ require File.expand_path(File.dirname(__FILE__) + "/../../../test/test_helper")
 require "factory_bot"
 require "shoulda"
 
+ActiveSupport.on_load(:active_support_test_case) { include FactoryBot::Syntax::Methods }
+
 FactoryBot::SyntaxRunner.class_eval do
   include ActionDispatch::TestProcess
   include ActiveSupport::Testing::FileFixtures
@@ -57,7 +58,7 @@ ActiveRecord::FixtureSet.create_fixtures(File.dirname(__FILE__) + "/fixtures/", 
 include ActiveSupport::Testing::FileFixtures
 
 # Ensure that we are using the temporary fixture path
-#ngines::Testing.set_fixture_path
+# ngines::Testing.set_fixture_path
 
 # Mock out a file
 def mock_file
@@ -88,8 +89,8 @@ FactoryBot.define do
 
   factory :repository do
     project_id { 1 }
-    url { "file:///#{Rails.root}/tmp/test/subversion_repository" }
-    root_url { "file:///#{Rails.root}/tmp/test/subversion_repository" }
+    url { "file:///#{Rails.root.join("tmp/test/subversion_repository")}" }
+    root_url { "file:///#{Rails.root.join("tmp/test/subversion_repository")}" }
     password { "" }
     login { "" }
     type {
@@ -105,9 +106,9 @@ FactoryBot.define do
   factory :changeset do
     sequence(:revision, 1000)
     committed_on {
-      Date.today
+      Time.zone.today
     }
-    #association :repository
+    # association :repository
     repository {
       scm = "Subversion"
       unless Setting.enabled_scm.include?(scm)
@@ -156,6 +157,32 @@ FactoryBot.define do
     assignment_tracker_id { 1 }
   end
 
-  factory :enabled_module do
+  factory :enabled_module
+end
+
+# Assertions for the "no inline scripts in views" rule (ADR 0005): the plugin's views
+# carry no inline scripts or event handlers; values travel in `data-cr-*` attributes
+# (see docs/inline-javascript-in-views.md). The only script left is the one
+# `wikitoolbar_for` writes.
+module CodeReviewMarkupAssertions
+  def assert_no_inline_script(html)
+    doc = Nokogiri::HTML.fragment(html)
+    scripts = doc.css("script").reject { |s| s.text.include?("jsToolBar") }
+    assert_empty scripts.map(&:to_html), "unexpected inline <script>"
+    handlers = doc.css("*").flat_map { |el| el.attribute_nodes.map(&:name) }.grep(/\Aon/i)
+    assert_empty handlers, "unexpected on* attributes"
+  end
+
+  # Returns the element carrying data-cr-init="<name>" and fails when absent.
+  def cr_marker(html, name)
+    el = Nokogiri::HTML.fragment(html).at_css("[data-cr-init='#{name}']")
+    assert_not_nil el, "no data-cr-init=#{name} marker"
+    el
+  end
+
+  def cr_actions(html)
+    Nokogiri::HTML.fragment(html).css("[data-cr-action]").map { |el| el["data-cr-action"] }
   end
 end
+
+ActiveSupport.on_load(:active_support_test_case) { include CodeReviewMarkupAssertions }
