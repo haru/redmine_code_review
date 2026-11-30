@@ -16,6 +16,9 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class CodeReviewSettingsController < ApplicationController
+  # Redmine already enables this via default_protect_from_forgery; declared
+  # explicitly so static analysis (CodeQL) of the plugin alone can see it.
+  protect_from_forgery with: :exception, prepend: true
   layout "base"
   menu_item :code_review
   include CodeReviewAutoAssignSettings

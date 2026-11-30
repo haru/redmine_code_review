@@ -301,4 +301,20 @@ class CodeReviewSettingsControllerTest < ActionController::TestCase
       assert_select "a[data-cr-action=?][data-cr-target=?]", "remove", "#auto_assign_tr_0"
     end
   end
+
+  context "forgery protection" do
+    setup do
+      ActionController::Base.allow_forgery_protection = true
+    end
+
+    teardown do
+      ActionController::Base.allow_forgery_protection = false
+    end
+
+    should "reject a POST without an authenticity token" do
+      @request.session[:user_id] = 1
+      post :update, params: { id: 1, setting: { tracker_id: 1 } }
+      assert_response :unprocessable_content
+    end
+  end
 end
