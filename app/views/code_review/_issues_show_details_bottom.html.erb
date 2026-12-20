@@ -21,11 +21,12 @@ review = issue.code_review
       if review.attachment
         label = URI.decode_www_form_component("#{review.attachment.filename}#{'@' + review.revision if review.revision}:line #{review.line}")
       else
-        label = URI.decode_www_form_component("#{review.repository_identifier + ':' if review.repository_identifier}#{review.path}#{'@' + review.revision if review.revision}:line #{review.line}")
+        repository_project = Project.find_by(id: review.project_id) if review.project_id != project.id
+        label = URI.decode_www_form_component("#{repository_project.identifier + ':' if repository_project}#{review.repository_identifier + ':' if review.repository_identifier}#{review.path}#{'@' + review.revision if review.revision}:line #{review.line}")
       end
       -%>
       <%= link_to(label,
-        :controller => 'code_review', :action => 'show', :id => project, :review_id => review.id, :repository_id => review.repository_identifier) %>
+        :controller => 'code_review', :action => 'show', :id => review.project_id, :review_id => review.id, :repository_id => review.repository_identifier) %>
     </td>
   </tr>
 <% end %>

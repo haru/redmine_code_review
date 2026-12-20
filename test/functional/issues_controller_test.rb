@@ -86,6 +86,28 @@ class IssuesControllerTest < ActionController::TestCase
     get :show, params: { id: review.issue.id }
   end
 
+  def test_show_code_review_from_another_project
+    @request.session[:user_id] = 1
+    issue = Issue.generate!(project: Project.find(1))
+    review_project = Project.find(2)
+    review = FactoryBot.create(
+      :code_review,
+      issue: issue,
+      project: review_project,
+      change_id: 1,
+      file_path: "/aaa/bbb",
+      rev: "aaa",
+      line: 17
+    )
+
+    get :show, params: { id: issue.id }
+
+    assert_response :success
+    assert_select "a[href*='review_id=#{review.id}']", text: /\Aonlinestore:/ do |links|
+      assert_equal 1, links.size
+    end
+  end
+
   def test_new
     @request.session[:user_id] = 1
     get :new, params: { project_id: 1 }
