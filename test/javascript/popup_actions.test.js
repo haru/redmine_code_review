@@ -144,13 +144,24 @@ describe('review popup actions', () => {
 
     it('reloads the page once when the delete succeeds, however many times the script ran', async () => {
       const reload = vi.fn();
-      vi.stubGlobal('location', { reload });
+      vi.stubGlobal('location', { href: 'http://redmine.test/diff?rev_to=6', reload });
       loadClassicScripts();
       await flushReady();
 
       emit('delete-review-link', 'ajax:success');
 
       expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops review_id before reloading, so the deleted review is not asked for again', () => {
+      const reload = vi.fn();
+      const assign = vi.fn();
+      vi.stubGlobal('location', { href: 'http://redmine.test/diff?review_id=9&rev_to=6', reload, assign });
+
+      emit('delete-review-link', 'ajax:success');
+
+      expect(assign).toHaveBeenCalledWith('http://redmine.test/diff?rev_to=6');
+      expect(reload).not.toHaveBeenCalled();
     });
 
     it('shows the HTTP status and does not reload when the delete fails', () => {

@@ -29,7 +29,6 @@ class CodeReviewController < ApplicationController
   helper :issues
   include IssuesHelper
   helper :code_review
-  include CodeReviewHelper
   helper :custom_fields
   include CustomFieldsHelper
 

@@ -185,3 +185,18 @@ test('shows a locking conflict to the second of two concurrent editors', async (
   await expect(popup).toContainText('E2E conflict first');
   await expect(popup).not.toContainText('E2E conflict second');
 });
+
+test('keeps the diff usable after deleting a review opened from its link', async ({ page }) => {
+  await login(page);
+  const { id } = await createReview(page, 'E2E lifecycle delete from link');
+  await page.goto(reviewShowUrl(id));
+  await expect(page.locator(`#show_review_${id}`)).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await deleteReview(page, id);
+  // The page is loaded again without review_id, which no longer names a review.
+  await page.waitForURL((url) => !url.searchParams.has('review_id'));
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator(`#review_${id}`)).toHaveCount(0);
+  await expect(page.locator('img[id^="add_revew_img_"]').first()).toBeVisible();
+});

@@ -11,7 +11,7 @@ Sources are immutable inputs — the wiki never edits them.
 | S004 | https://deepwiki.com/haru/redmine_code_review/4-configuration (headless Chromium; DeepWiki index of 2025-09-23) | url | 2026-11-21 | 2026-11-21 | project-settings.md, auto-assignment-filters.md, plugin-overview.md |
 | S005 | init.rb | file | 2026-11-21 | 2026-12-23 | permissions.md, plugin-overview.md, install-and-enable-plugin.md, code-review-controller-actions.md |
 | S006 | app/models/code_review_project_setting.rb | file | 2026-11-21 | 2026-11-21 | project-settings.md, auto-assignment-system.md, plugin-overview.md |
-| S007 | app/models/code_review.rb | file | 2026-11-21 | 2026-11-21 | code-review-issue-delegation.md |
+| S007 | app/models/code_review.rb | file | 2026-11-21 | 2026-12-23 | code-review-issue-delegation.md |
 | S008 | app/controllers/code_review_controller.rb | file | 2026-11-21 | 2026-12-23 | code-review-creation-flow.md, code-review-controller-actions.md, code-review-issue-delegation.md |
 | S009 | lib/code_review_auto_assign_settings.rb | file | 2026-11-21 | 2026-11-21 | auto-assignment-filters.md, auto-assignment-system.md |
 | S010 | app/models/code_review_assignment.rb | file | 2026-11-21 | 2026-11-21 | code-review-assignment-model.md, auto-assignment-system.md |
@@ -35,7 +35,7 @@ Sources are immutable inputs — the wiki never edits them.
 | S028 | app/views/code_review/_change_revision_view.html.erb | file | 2026-11-21 | 2026-11-23 | review-revision-page-view.md, review-javascript-internals.md, code-review-controller-actions.md |
 | S029 | app/views/code_reviews/_show.html.erb (moved from app/views/code_review/) | file | 2026-11-21 | 2026-12-23 | review-popup-view.md, review-javascript-internals.md, code-review-controller-actions.md |
 | S030 | app/views/code_review/_issues_show_details_bottom.html.erb | file | 2026-11-21 | 2026-12-23 | manual-assignment-flow.md |
-| S031 | app/views/code_review/index.html.erb | file | 2026-11-21 | 2026-11-23 | review-index-page.md, code-review-controller-actions.md, install-and-enable-plugin.md |
+| S031 | app/views/code_review/index.html.erb | file | 2026-11-21 | 2026-12-23 | review-index-page.md, code-review-controller-actions.md, install-and-enable-plugin.md |
 | S032 | app/views/code_review/_change_attachement_view.html.erb | file | 2026-11-21 | 2026-11-23 | review-attachment-page-view.md, review-ui-activation.md, review-javascript-internals.md |
 | S033 | app/helpers/code_review_helper.rb | file | 2026-11-21 | 2026-12-23 | manual-assignment-flow.md, update-diff-view-partial.md |
 | S034 | specs/001-playwright-e2e-tests/research.md | feature-artifact | 2026-11-22 | 2026-11-22 | e2e-playwright-adoption.md, e2e-isolated-environment.md, run-e2e-tests.md |
@@ -59,3 +59,5 @@ Sources are immutable inputs — the wiki never edits them.
 | S052 | specs/009-project-independent-review-url/research.md | feature-artifact | 2026-12-23 | 2026-12-23 | review-urls-by-id.md, permissions.md, code-review-controller-actions.md, review-popup-view.md, code-review-assignment-model.md, manual-assignment-flow.md, update-diff-view-partial.md, review-view-data-attributes.md, review-javascript-internals.md, replace-jquery-with-plain-javascript.md |
 | S053 | specs/009-project-independent-review-url/plan.md | feature-artifact | 2026-12-23 | 2026-12-23 | review-urls-by-id.md, permissions.md, code-review-controller-actions.md, review-popup-view.md, plugin-overview.md, review-index-page.md, review-revision-page-view.md |
 | S054 | test/e2e/support/seed.rb | file | 2026-12-23 | 2026-12-23 | run-e2e-tests.md |
+| S055 | app/controllers/code_reviews_controller.rb | file | 2026-12-23 | 2026-12-23 | review-urls-by-id.md, review-popup-view.md, code-review-issue-delegation.md |
+| S056 | app/models/code_review_assignment.rb | file | 2026-12-23 | 2026-12-23 | review-urls-by-id.md |

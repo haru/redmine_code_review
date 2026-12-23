@@ -45,6 +45,18 @@ class CodeReviewControllerTest < ActionController::TestCase
   end
 
   context "index" do
+    should "list paths as they are, without interpreting their markup" do
+      @request.session[:user_id] = 1
+      project = Project.find(1)
+      project.enable_module!(:code_review)
+      create(:code_review, project: project, issue: Issue.generate!(project: project),
+                             file_path: "/100%+<b>x</b>.md")
+      get :index, params: { id: 1 }
+      assert_response :success
+      assert_select "td.path a", text: "/100%+<b>x</b>.md"
+      assert_select "td.path b", 0
+    end
+
     should "show review list" do
       @request.session[:user_id] = 1
       get :index, params: { id: 1 }

@@ -98,6 +98,15 @@ class CodeReviewAssignmentsControllerTest < ActionController::TestCase
       assert_not_includes response.body, "ecookbook"
     end
 
+    should "refuse a destination project member after the issue moved" do
+      @assignment.issue.update_column(:project_id, 2)
+      user = User.generate!
+      User.add_to_project(user, Project.find(2), Role.generate!(permissions: %i[view_code_review]))
+      @request.session[:user_id] = user.id
+      get :show, params: { id: @assignment.id }
+      assert_response :forbidden
+    end
+
     should "refuse when the module is disabled in the assignment project" do
       @project.disable_module!(:code_review)
       get :show, params: { id: @assignment.id }

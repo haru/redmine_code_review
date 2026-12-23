@@ -25,11 +25,8 @@ class CodeReviewsController < ApplicationController
 
   helper :journals
   helper :issues
-  include IssuesHelper
-  helper :code_review
   include CodeReviewHelper
   helper :custom_fields
-  include CustomFieldsHelper
 
   def show
     if request.xhr?
@@ -45,7 +42,7 @@ class CodeReviewsController < ApplicationController
   def reply
     @issue.lock_version = params[:issue][:lock_version]
     journal = @issue.init_journal(User.current, params[:reply][:comment])
-    @review.attributes = params.require(:review).permit(:change_id, :subject, :line, :parent_id, :comment, :status_id, :issue) if params[:review]
+    @review.attributes = params.require(:review).permit(:status_id) if params[:review]
     @allowed_statuses = @issue.new_statuses_allowed_to(User.current)
 
     @issue.save!
@@ -54,16 +51,20 @@ class CodeReviewsController < ApplicationController
     render partial: "code_reviews/show"
   rescue ActiveRecord::StaleObjectError
     # Optimistic locking exception
-    @error = l(:notice_locking_conflict)
-    render partial: "code_reviews/show"
+    @reply_draft = params[:reply]
+    render_unsaved(l(:notice_locking_conflict))
+  rescue ActiveRecord::RecordInvalid => e
+    @reply_draft = params[:reply]
+    render_unsaved(e.record.errors.full_messages.join(", "))
   end
 
   def update
-    CodeReview.transaction {
+    # requires_new: a failure has to undo the review even inside an outer transaction
+    CodeReview.transaction(requires_new: true) {
       journal = @issue.init_journal(User.current, nil)
       @allowed_statuses = @issue.new_statuses_allowed_to(User.current)
       @issue.lock_version = params[:issue][:lock_version]
-      @review.attributes = params.require(:review).permit(:change_id, :subject, :lock_version, :parent_id, :comment, :status_id, :issue)
+      @review.attributes = params.require(:review).permit(:subject, :comment, :status_id, :lock_version)
       @review.updated_by_id = User.current.id
       @review.save!
       @issue.save!
@@ -75,8 +76,11 @@ class CodeReviewsController < ApplicationController
     }
   rescue ActiveRecord::StaleObjectError
     # Optimistic locking exception
-    @error = l(:notice_locking_conflict)
-    render partial: "code_reviews/show"
+    @update_draft = params[:review]
+    render_unsaved(l(:notice_locking_conflict))
+  rescue ActiveRecord::RecordInvalid => e
+    @update_draft = params[:review]
+    render_unsaved(e.record.errors.full_messages.join(", "))
   end
 
   def destroy
@@ -87,11 +91,25 @@ class CodeReviewsController < ApplicationController
   private
 
   def find_review
+    load_review
+  rescue ActiveRecord::RecordNotFound
+    render_404
+  end
+
+  def load_review
     @review = CodeReview.find(params[:id])
     @issue = @review.issue
     # @project must be set before calling the authorize filter
     @project = @review.project
-  rescue ActiveRecord::RecordNotFound
-    render_404
+  end
+
+  # Shows the popup again after a rejected update or reply: the saved values and
+  # the current lock versions, with what the user typed still in the form.
+  # Answers 200 because the popup loader drops the body of other statuses.
+  def render_unsaved(error)
+    @error = error
+    load_review
+    @allowed_statuses = @issue.new_statuses_allowed_to(User.current)
+    render partial: "code_reviews/show"
   end
 end

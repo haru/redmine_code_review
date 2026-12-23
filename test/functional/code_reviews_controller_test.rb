@@ -110,6 +110,16 @@ class CodeReviewsControllerTest < ActionController::TestCase
     end
   end
 
+  context "attachment with a space in its file name" do
+    should "redirect to the encoded file name" do
+      Attachment.find(1).update_column(:filename, "my patch.diff")
+      review = create_review(action_type: "attachment", attachment_id: 1, file_path: "my patch.diff")
+      get :show, params: { id: review.id }
+      assert_redirect_path "/attachments/1/my%20patch.diff"
+      assert_equal review.id.to_s, redirect_query["review_id"]
+    end
+  end
+
   context "update" do
     should "update the review with PATCH" do
       review = CodeReview.find(9)
@@ -119,14 +129,39 @@ class CodeReviewsControllerTest < ActionController::TestCase
       assert_equal "bbb", CodeReview.find(9).comment
     end
 
-    should "show a conflict and keep the review when it changed in the meantime" do
+    should "show a conflict and save nothing when the ticket changed in the meantime" do
       review = CodeReview.find(9)
-      review.save!
-      patch :update, params: { id: 9, review: { comment: "bbb", lock_version: review.lock_version },
-                               issue: { lock_version: 1 } }
+      stale = review.issue.lock_version
+      Issue.find(review.issue_id).tap { |issue| issue.init_journal(User.find(2), "other") }.save!
+      assert_no_changes -> { snapshot(9) } do
+        patch :update, params: { id: 9, review: { subject: "typed subject", comment: "typed comment", lock_version: review.lock_version },
+                                 issue: { lock_version: stale } }
+      end
       assert_response :success
       assert_not_nil assigns(:error)
-      assert_equal "Unable to print recipes", CodeReview.find(9).comment
+      assert_select "input[name='issue[lock_version]'][value=?]", Issue.find(review.issue_id).lock_version.to_s
+      assert_select "input[name='review[subject]'][value=?]", "typed subject"
+      assert_select "textarea[name='review[comment]']", text: /typed comment/
+      assert_select "div#update-form-9[style*=none]", 0
+    end
+
+    should "show why the review was not saved" do
+      review = CodeReview.find(9)
+      assert_no_changes -> { snapshot(9) } do
+        patch :update, params: { id: 9, review: { subject: "", comment: "typed comment", lock_version: review.lock_version },
+                                 issue: { lock_version: review.issue.lock_version } }
+      end
+      assert_response :success
+      assert_match(/Subject cannot be blank/, assigns(:error))
+      assert_select "textarea[name='review[comment]']", text: /typed comment/
+    end
+
+    should "not move the review to another change" do
+      review = CodeReview.find(9)
+      assert_no_changes -> { CodeReview.find(9).change_id } do
+        patch :update, params: { id: 9, review: { change_id: 1, lock_version: review.lock_version },
+                                 issue: { lock_version: review.issue.lock_version } }
+      end
     end
   end
 
@@ -140,11 +175,44 @@ class CodeReviewsControllerTest < ActionController::TestCase
       assert_equal "aaa", review.issue.journals.reload.last.notes
     end
 
-    should "show a conflict when someone replied in the meantime" do
+    should "show a conflict, save nothing and keep the typed reply" do
       review = CodeReview.find(9)
-      post :reply, params: { id: 9, reply: { comment: "aaa" }, issue: { lock_version: review.issue.lock_version + 1 } }
+      current = review.issue.lock_version
+      assert_no_changes -> { snapshot(9) } do
+        post :reply, params: { id: 9, reply: { comment: "typed reply" }, issue: { lock_version: current + 1 } }
+      end
       assert_response :success
       assert_not_nil assigns(:error)
+      assert_select "textarea[name='reply[comment]']", text: /typed reply/
+      assert_select "input[name='issue[lock_version]'][value=?]", current.to_s
+      assert_select "div#reply_9[style*=none]", 0
+    end
+
+    should "change the status of the ticket" do
+      review = CodeReview.find(9)
+      post :reply, params: { id: 9, reply: { comment: "done" }, review: { status_id: 5 },
+                             issue: { lock_version: review.issue.lock_version } }
+      assert_response :success
+      assert_equal 5, Issue.find(review.issue_id).status_id
+    end
+
+    should "not rewrite the review" do
+      review = CodeReview.find(9)
+      assert_no_changes -> { Issue.find(review.issue_id).values_at(:subject, :description, :parent_id) } do
+        post :reply, params: { id: 9, reply: { comment: "aaa" }, review: { subject: "forged", comment: "forged", parent_id: 1 },
+                               issue: { lock_version: review.issue.lock_version } }
+      end
+    end
+
+    should "show why the reply was not saved" do
+      review = CodeReview.find(9)
+      Issue.where(id: review.issue_id).update_all(subject: "")
+      assert_no_difference "Journal.count" do
+        post :reply, params: { id: 9, reply: { comment: "typed reply" }, issue: { lock_version: review.issue.lock_version } }
+      end
+      assert_response :success
+      assert_match(/Subject cannot be blank/, assigns(:error))
+      assert_select "textarea[name='reply[comment]']", text: /typed reply/
     end
   end
 
@@ -219,6 +287,44 @@ class CodeReviewsControllerTest < ActionController::TestCase
       end
     end
 
+    context "after the ticket moved to another project" do
+      setup { @review.issue.update_column(:project_id, 2) }
+
+      should "refuse a user who has permissions in the destination project only" do
+        sign_in_with(2, ALL_PERMISSIONS)
+        assert_no_changes -> { snapshot } do
+          get :show, params: { id: @review.id }
+          assert_refused
+          patch :update, params: change_params
+          assert_refused
+          post :reply, params: change_params
+          assert_refused
+          delete :destroy, params: { id: @review.id }
+          assert_refused
+        end
+      end
+
+      should "allow a user who may view the review project only" do
+        sign_in_with(1, %i[view_code_review])
+        get :show, params: { id: @review.id }
+        assert_response :redirect
+      end
+    end
+
+    { edit_code_review: :update, add_code_review: :reply, delete_code_review: :destroy }.each do |permission, allowed|
+      should "allow only #{allowed} with #{permission}" do
+        sign_in_with(1, [ :view_issues, :view_code_review, permission ])
+        statuses = {}
+        patch :update, params: change_params
+        statuses[:update] = response.status
+        post :reply, params: change_params
+        statuses[:reply] = response.status
+        delete :destroy, params: { id: @review.id }
+        statuses[:destroy] = response.status
+        assert_equal({ update: 403, reply: 403, destroy: 403 }.merge(allowed => 200), statuses)
+      end
+    end
+
     should "refuse when the module is disabled in the review project" do
       @project.disable_module!(:code_review)
       get :show, params: { id: @review.id }
@@ -284,8 +390,8 @@ class CodeReviewsControllerTest < ActionController::TestCase
       reply: { comment: "forged" }, issue: { lock_version: @review.issue.lock_version } }
   end
 
-  def snapshot
-    review = CodeReview.find(@review.id)
+  def snapshot(id = @review.id)
+    review = CodeReview.find(id)
     [ review.attributes, review.issue.attributes, review.issue.journals.count ]
   end
 

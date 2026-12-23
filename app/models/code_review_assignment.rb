@@ -88,8 +88,9 @@ class CodeReviewAssignment < ApplicationRecord
 
   # An assignment linked to neither a changeset nor an attachment was requested
   # from the project its issue was created in: the old value of the first move,
-  # or the current project when the issue never moved. Returns nil when that
-  # project was deleted, so that access is refused.
+  # or the current project when no move is recorded. Redmine records none for a
+  # subtask moved with its parent, so such a subtask counts as never moved.
+  # Returns nil when that project was deleted, so that access is refused.
   def issue_creation_project
     first_move = JournalDetail.joins(:journal)
                               .where(journals: { journalized_type: "Issue", journalized_id: issue_id },

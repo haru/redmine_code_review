@@ -74,7 +74,7 @@
       </div>
 
       <!-- review comment edit form -->
-      <div class="box" id="update-form-<%= @review.id %>" style="display:none;">
+      <div class="box" id="update-form-<%= @review.id %>" style="<%= 'display:none;' unless @update_draft %>">
         <%
         review_form_id = "review_form_#{@review.id}"
         -%>
@@ -89,16 +89,17 @@
           <%= hidden_field :issue, :lock_version%>
           <p>
             <label><b><%=h l(:field_subject)%>:</b></label>
-            <%= f.text_field :subject, :size => 70, :value => @review.subject%>
+            <%= f.text_field :subject, :size => 70, :value => @update_draft ? @update_draft[:subject] : @review.subject%>
           </p>
           <% if @allowed_statuses and @allowed_statuses.any? %>
             <p>
               <label><b><%=h l(:field_status)%>:</b></label>
-              <%= f.select :status_id, (@allowed_statuses.collect {|p| [p.name, p.id]}), :required => true %>
+              <%= f.select :status_id, (@allowed_statuses.collect {|p| [p.name, p.id]}), :required => true, :selected => @update_draft ? @update_draft[:status_id].to_i : @review.status_id %>
             </p>
           <% end %>
           <p>
             <%= f.text_area :comment,
+              :value => @update_draft ? @update_draft[:comment] : @review.comment,
               :cols => 30,
               :rows => 10,
               :accesskey => accesskey(:edit),
@@ -144,7 +145,7 @@
       <%  
       message_form_id = "message-form-#{@review.id}"
       -%>
-      <div id="reply_<%= @review.id  %>" style="display:none;" class="box">
+      <div id="reply_<%= @review.id  %>" style="<%= 'display:none;' unless @reply_draft %>" class="box">
         <%= form_tag({:controller => 'code_reviews', :action => 'reply', :id => @review.id}, :id => message_form_id) do |f| %>
           <%= hidden_field :review,  :lock_version%>
           <%= hidden_field :issue,  :lock_version%>
@@ -156,7 +157,7 @@
             </p>
           <% end %>
           <p>
-            <%= text_area_tag 'reply[comment]', '',
+            <%= text_area_tag 'reply[comment]', @reply_draft && @reply_draft[:comment],
               :cols => 30,
               :rows => 10,
               :accesskey => accesskey(:edit),

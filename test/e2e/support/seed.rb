@@ -58,7 +58,7 @@ end
 
 CodeReviewProjectSetting.find_or_create(project)
 
-# Private project: only the reviewer is a member (the outsider and anonymous are not).
+# Private project: the reviewer and `other` (below) are members (the viewer, the outsider and anonymous are not).
 private_project = Project.new(name: "E2E Private", identifier: "e2e-private", is_public: false)
 private_project.enabled_module_names = %w[issue_tracking repository code_review]
 private_project.trackers = Tracker.all.to_a

@@ -427,13 +427,26 @@ function crOnDeleteResult(event, succeeded) {
     return;
   }
   if (succeeded) {
-    location.reload();
+    crReloadWithoutReview();
     return;
   }
   // rails-ujs passes [response, statusText, xhr] as event.detail
   const xhr = event.detail[2];
   // status 0 means the request never got an answer (network failure)
   alert(xhr.status === 0 ? 'Network error' : xhr.status + ' ' + xhr.statusText);
+}
+
+/**
+ * Reloads the page without `review_id`: the server cannot open a deleted review.
+ */
+function crReloadWithoutReview() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('review_id')) {
+    location.reload();
+    return;
+  }
+  url.searchParams.delete('review_id');
+  location.assign(url.toString());
 }
 
 /**

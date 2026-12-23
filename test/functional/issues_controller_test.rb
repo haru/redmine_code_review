@@ -199,6 +199,30 @@ class IssuesControllerTest < ActionController::TestCase
     end
   end
 
+  context "paths with characters meaningful in URL encoding" do
+    setup do
+      @request.session[:user_id] = 1
+      @project = Project.find(1)
+    end
+
+    should "show them as they are" do
+      review = create(:code_review, project: @project, issue: Issue.generate!(project: @project),
+                                    rev: "4711", file_path: "/docs/100%+a.md")
+      get :show, params: { id: review.issue.id }
+      assert_response :success
+      assert_select "a[href=?]", "/code_reviews/#{review.id}", text: %r{/docs/100%\+a\.md}
+    end
+
+    should "show them as they are for assignments" do
+      changeset = create(:changeset, repository: @project.repository, revision: "4711")
+      assignment = create(:code_review_assignment, issue: Issue.generate!(project: @project), changeset: changeset,
+                                                   file_path: "/docs/100%+a.md", action_type: "diff")
+      get :show, params: { id: assignment.issue.id }
+      assert_response :success
+      assert_select "a[href=?]", "/code_review_assignments/#{assignment.id}", text: %r{/docs/100%\+a\.md}
+    end
+  end
+
   context "create" do
     should "create code_review_assignment." do
       @request.session[:user_id] = 1

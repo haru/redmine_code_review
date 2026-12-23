@@ -18,9 +18,9 @@ extend CodeReviewHelper
     <td colspan="3">
       <%
       if review.attachment
-        label = URI.decode_www_form_component("#{review.attachment.filename}#{'@' + review.revision if review.revision}:line #{review.line}")
+        label = "#{review.attachment.filename}#{'@' + review.revision if review.revision}:line #{review.line}"
       else
-        label = URI.decode_www_form_component("#{review.repository_identifier + ':' if review.repository_identifier}#{review.path}#{'@' + review.revision if review.revision}:line #{review.line}")
+        label = "#{review.repository_identifier + ':' if review.repository_identifier}#{review.path}#{'@' + review.revision if review.revision}:line #{review.line}"
       end
       -%>
       <%= link_to(code_review_link_label(review, issue, label),
@@ -33,20 +33,18 @@ extend CodeReviewHelper
   <tr>
     <td><b><%= l(:review_assigned_for) %>:</b></td>
     <td colspan="3">
-      <% if assignment.path %>
-        <%
-        label = URI.decode_www_form_component("#{repository_id + ':' if repository_id}#{assignment.path}#{'@' + assignment.revision if assignment.revision}")
-        -%>
-        <%= link_to(code_review_link_label(assignment, issue, label),
-          :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) %>
-      <% elsif assignment.revision %>
-        <%= l(:label_revision) + " "%>
-        <%= link_to(code_review_link_label(assignment, issue, format_revision(assignment.revision)),
-          :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) %>
-      <% elsif assignment.attachment %>
-        <%= link_to(code_review_link_label(assignment, issue, assignment.attachment.filename),
-          :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) %>
-      <% end %>
+      <%
+      label = if assignment.path
+        "#{repository_id + ':' if repository_id}#{assignment.path}#{'@' + assignment.revision if assignment.revision}"
+      elsif assignment.revision
+        format_revision(assignment.revision)
+      elsif assignment.attachment
+        assignment.attachment.filename
+      end
+      -%>
+      <%= l(:label_revision) + " " if !assignment.path && assignment.revision %>
+      <%= link_to(code_review_link_label(assignment, issue, label),
+        :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) if label %>
     </td>
   </tr>
 

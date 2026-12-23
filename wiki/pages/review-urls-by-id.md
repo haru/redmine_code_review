@@ -1,7 +1,7 @@
 ---
 title: Why reviews are addressed by id, without a project
 type: decision
-sources: [S052, S053]
+sources: [S052, S053, S055, S056]
 updated: 2026-12-23
 ---
 
@@ -24,6 +24,8 @@ Assignments linked to neither a change, a changeset nor an attachment arise in n
 - An older unlinked assignment made for a repository other than the main one opens the main repository.
 - One made after picking another project on the new-issue form treats that project as the source.
 - A review whose change is gone and that records no repository answers 404, also after a repository was deleted and registered again.
+- When the issue holding a reviewed attachment moves, the attachment follows it but the review keeps its project. A user with review permissions only in the destination project sees the icon on the attachment page and gets 403 in the popup. Accepted, because permissions are checked in the review's project (S055).
+- A subtask moved along with its parent gets no `project_id` journal entry, so an older unlinked assignment on it counts as never moved: permission is checked in, and its main repository opened from, the new project (S056).
 - `ReviewMailer` still builds the former URL; nothing calls it, so it was left alone.
 
 Related: [Controller actions](./code-review-controller-actions.md), [Permissions](./permissions.md), [CodeReviewAssignment model](./code-review-assignment-model.md), [crLoad and data-cr-* attributes](./review-view-data-attributes.md).

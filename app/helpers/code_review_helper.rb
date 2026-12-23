@@ -15,8 +15,9 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 module CodeReviewHelper
-  # URL of the screen showing what a review or a review assignment is about,
-  # always inside the project the target belongs to (never the issue's project).
+  # URL of the screen showing what a review or a review assignment is about.
+  # A repository screen is opened in the project the target belongs to, not in the
+  # issue's current project.
   # Returns nil when that screen cannot be determined, so that no other
   # repository or file is shown in its place.
   def code_review_target_url(target)
@@ -70,10 +71,9 @@ module CodeReviewHelper
     attachment = target.attachment
     return nil unless attachment
 
-    url = url_for(controller: "attachments", action: "show", id: attachment.id) +
-          "/" + URI.encode_www_form_component(attachment.filename)
-    url += "?review_id=#{target.id}" if target.is_a?(CodeReview)
-    url
+    # url_for escapes the file name as a path segment (a space must not become "+")
+    url_for({ controller: "attachments", action: "show", id: attachment.id, filename: attachment.filename }
+              .merge(code_review_target_query(target).slice(:review_id)))
   end
 
   # True when the target points at a change or changeset that no longer exists
