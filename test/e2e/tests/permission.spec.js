@@ -54,15 +54,15 @@ test('a view-only member is refused direct reply, update, destroy, assign and se
   const { id } = await createReview(page, 'E2E permission direct');
   await switchUser(page, 'viewer');
 
-  const forged = async (project, action, form) => {
-    const response = await page.request.post(`/projects/${project}/${action}`, { form, maxRedirects: 0 });
-    expect(response.status(), `${action} as a view-only member`).toBe(403);
+  const forged = async (url, form) => {
+    const response = await page.request.post(url, { form, maxRedirects: 0 });
+    expect(response.status(), `${url} as a view-only member`).toBe(403);
   };
-  await forged(seed.project, 'code_review/reply', { review_id: id, 'reply[comment]': 'forged reply', 'issue[lock_version]': '0' });
-  await forged(seed.project, 'code_review/update', { review_id: id, 'review[subject]': 'forged subject', 'issue[lock_version]': '0' });
-  await forged(seed.project, 'code_review/destroy', { review_id: id });
-  await forged(seed.project, 'code_review/assign', { rev: seed.revision, changeset_id: '1' });
-  await forged(seed.settingsProject, 'code_review_settings/update', {
+  await forged(`/code_reviews/${id}/reply`, { 'reply[comment]': 'forged reply', 'issue[lock_version]': '0' });
+  await forged(`/code_reviews/${id}`, { _method: 'patch', 'review[subject]': 'forged subject', 'issue[lock_version]': '0' });
+  await forged(`/code_reviews/${id}`, { _method: 'delete' });
+  await forged(`/projects/${seed.project}/code_review/assign`, { rev: seed.revision, changeset_id: '1' });
+  await forged(`/projects/${seed.settingsProject}/code_review_settings/update`, {
     'setting[tracker_in_review_dialog]': '1', 'setting[hide_code_review_tab]': '1',
   });
 
@@ -79,6 +79,30 @@ test('a view-only member is refused direct reply, update, destroy, assign and se
   await page.goto(`/projects/${seed.settingsProject}/settings/code_review`);
   await expect(page.locator('#setting_tracker_in_review_dialog')).not.toBeChecked();
   await expect(page.locator('#setting_hide_code_review_tab')).not.toBeChecked();
+});
+
+test('review permissions of another project do not open or change a review', async ({ page }) => {
+  await login(page);
+  const { id } = await createReview(page, 'E2E permission other project');
+  await switchUser(page, 'other');
+
+  const show = await page.request.get(`/code_reviews/${id}`, { maxRedirects: 0 });
+  expect(show.status()).toBe(403);
+  // Naming the user's own project in the former URL does not change the answer.
+  const former = await page.request.get(`/projects/${seed.privateProject}/code_review/show?review_id=${id}`);
+  expect(former.status()).toBe(403);
+  for (const method of ['patch', 'delete']) {
+    const response = await page.request.post(`/code_reviews/${id}`, {
+      form: { _method: method, 'review[subject]': 'forged', 'issue[lock_version]': '0' }, maxRedirects: 0,
+    });
+    expect(response.status(), method).toBe(403);
+  }
+
+  await switchUser(page, 'user');
+  await page.goto(fileDiffUrl());
+  await page.waitForLoadState('networkidle');
+  await openReview(page, id);
+  await expect(page.locator(`#show_review_${id}`)).toContainText('E2E permission other project');
 });
 
 test('an anonymous visitor is sent to the login page for a private project', async ({ page }) => {

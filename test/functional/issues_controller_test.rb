@@ -75,14 +75,14 @@ class IssuesControllerTest < ActionController::TestCase
     issue = Issue.generate!(project: project)
     get :show, params: { id: issue.id }
 
-    assignment = FactoryBot.create(:code_review_assignment, issue: issue, rev: "aaa", file_path: nil, change_id: 1)
+    assignment = create(:code_review_assignment, issue: issue, rev: "aaa", file_path: nil, change_id: 1)
     get :show, params: { id: assignment.issue.id }
 
     issue = Issue.generate!(project: Project.find(1))
-    assignment = FactoryBot.create(:code_review_assignment, issue: issue, rev: "aaa", file_path: "/aaa/bbb")
+    assignment = create(:code_review_assignment, issue: issue, rev: "aaa", file_path: "/aaa/bbb")
     get :show, params: { id: assignment.issue.id }
 
-    review = FactoryBot.create(:code_review, project: project)
+    review = create(:code_review, project: project)
     get :show, params: { id: review.issue.id }
   end
 
@@ -100,11 +100,116 @@ class IssuesControllerTest < ActionController::TestCase
     # assert_response :SUCESS
   end
 
+  context "links of a review issue" do
+    setup do
+      @request.session[:user_id] = 1
+      @project = Project.find(1)
+      @changeset = create(:changeset, repository: @project.repository, revision: "4711")
+    end
+
+    should "address a moved review by its own id" do
+      review = create(:code_review, project: @project, issue: Issue.generate!(project: @project),
+                                               rev: "4711", file_path: "/aaa/bbb")
+      move_to_other_project(review.issue)
+      get :show, params: { id: review.issue.id }
+      assert_select "a[href=?]", "/code_reviews/#{review.id}"
+      assert_select "a[href*=?]", "code_review/show", 0
+    end
+
+    should "address moved assignments by their own id" do
+      attachment = create(:attachment, container: Issue.generate!(project: @project))
+      [ { changeset: @changeset, file_path: "/aaa/bbb", action_type: "diff" },
+        { changeset: @changeset },
+        { attachment: attachment } ].each do |attributes|
+        assignment = create(:code_review_assignment,
+                                       { issue: Issue.generate!(project: @project) }.merge(attributes))
+        move_to_other_project(assignment.issue)
+        get :show, params: { id: assignment.issue.id }
+        assert_select "a[href=?]", "/code_review_assignments/#{assignment.id}"
+      end
+    end
+  end
+
+  context "review rows of a ticket moved out of the review project" do
+    setup do
+      @project = Project.find(1)
+      @project.update!(is_public: false)
+      @review = create(:code_review, project: @project, issue: Issue.generate!(project: @project),
+                                                rev: "4711", file_path: "/secret/path.rb")
+      @assignment = create(:code_review_assignment, issue: Issue.generate!(project: @project),
+                                      rev: "4711", file_path: "/secret/path.rb", action_type: "diff",
+                                      changeset: create(:changeset, repository: @project.repository))
+      move_to_other_project(@review.issue)
+      move_to_other_project(@assignment.issue)
+    end
+
+    should "be hidden from a user who may not view reviews of that project" do
+      user = User.generate!
+      User.add_to_project(user, Project.find(2), Role.generate!(permissions: %i[view_issues view_code_review]))
+      @request.session[:user_id] = user.id
+      [ @review, @assignment ].each do |target|
+        get :show, params: { id: target.issue.id }
+        assert_response :success
+        assert_select "a[href^=?]", "/code_review", 0
+        assert_not_includes response.body, "secret/path.rb"
+        assert_not_includes response.body, "4711"
+      end
+    end
+
+    should "be shown when the module is disabled in the destination project" do
+      Project.find(2).disable_module!(:code_review)
+      @request.session[:user_id] = 1
+      get :show, params: { id: @review.issue.id }
+      assert_select "a[href=?]", "/code_reviews/#{@review.id}"
+      get :show, params: { id: @assignment.issue.id }
+      assert_select "a[href=?]", "/code_review_assignments/#{@assignment.id}"
+    end
+  end
+
+  context "labels of the review links" do
+    setup do
+      @request.session[:user_id] = 1
+      @project = Project.find(1)
+      changeset = create(:changeset, repository: @project.repository, revision: "4711")
+      attachment = create(:attachment, container: Issue.generate!(project: @project))
+      name = attachment.filename
+      repository = @project.repository.identifier_param
+      @cases = [
+        [ :code_review, { rev: "4711", file_path: "/a.rb", repository_id: repository }, "#{repository}:/a.rb@4711:line 10" ],
+        [ :code_review, { attachment: attachment, file_path: "/a.rb" }, "#{name}:line 10" ],
+        [ :code_review_assignment, { changeset: changeset, file_path: "/a.rb", action_type: "diff" }, "#{repository}:/a.rb@4711" ],
+        [ :code_review_assignment, { changeset: changeset }, "4711" ],
+        [ :code_review_assignment, { attachment: attachment }, name ]
+      ]
+    end
+
+    should "name the review project when the ticket is in another one, and only then" do
+      @cases.each do |factory, attributes, label|
+        attributes = attributes.merge(project: @project) if factory == :code_review
+        target = create(factory, attributes.merge(issue: Issue.generate!(project: @project)))
+        link = "a[href=?]"
+        path = "/#{factory.to_s.pluralize}/#{target.id}"
+
+        get :show, params: { id: target.issue.id }
+        assert_select link, path, text: label
+        move_to_other_project(target.issue)
+        get :show, params: { id: target.issue.id }
+        assert_select link, path, text: "ecookbook:#{label}"
+      end
+    end
+  end
+
   context "create" do
     should "create code_review_assignment." do
       @request.session[:user_id] = 1
       post :create, params: { project_id: 1, issue: { subject: "test" }, code: { change_id: 1, changeset_id: 1 } }
       assert_response :redirect
     end
+  end
+
+  private
+
+  def move_to_other_project(issue)
+    issue.update_column(:project_id, 2)
   end
 end

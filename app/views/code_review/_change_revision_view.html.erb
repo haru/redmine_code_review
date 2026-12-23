@@ -47,7 +47,7 @@ if @changeset
       issue = review.issue
       { id: review.id,
         link: link_to('#' + "#{issue.id} #{review.subject}(#{issue.status})",
-          :controller => 'code_review', :action => 'show', :id => project, :review_id => review.id, :repository_id => repository_id),
+          :controller => 'code_reviews', :action => 'show', :id => review.id),
         closed: review.is_closed? }
     end
   end

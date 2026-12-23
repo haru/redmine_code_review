@@ -15,6 +15,29 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 module CodeReviewHelper
+  # URL of the screen showing what a review or a review assignment is about,
+  # always inside the project the target belongs to (never the issue's project).
+  # Returns nil when that screen cannot be determined, so that no other
+  # repository or file is shown in its place.
+  def code_review_target_url(target)
+    return code_review_attachment_url(target) if target.attachment_id
+    return nil if code_review_repository_lost?(target)
+
+    repository_id = target.repository_identifier || target.project.repository&.identifier_param
+    return nil unless repository_id
+
+    params = { controller: "repositories", id: target.project, repository_id: repository_id, rev: target.revision }
+    if target.path.present? && target.action_type.present?
+      params[:action] = target.action_type
+      params[:path] = target.path.delete_prefix("/") unless target.diff_all
+    elsif target.revision
+      params[:action] = "revision"
+    else
+      return nil
+    end
+    url_for(params.merge(code_review_target_query(target)))
+  end
+
   def show_assignments(assignments, project, options = {})
     html = "#{l(:review_assignments)}:"
     assignments.each do |assignment|
@@ -32,5 +55,40 @@ module CodeReviewHelper
     html << link if link
 
     html
+  end
+
+  # Label of an issue's link to its review or assignment. When the issue has moved
+  # away from the project of the code, the label names that project.
+  def code_review_link_label(target, issue, label)
+    return label if target.project == issue.project
+    "#{target.project.identifier}:#{label}"
+  end
+
+  private
+
+  def code_review_attachment_url(target)
+    attachment = target.attachment
+    return nil unless attachment
+
+    url = url_for(controller: "attachments", action: "show", id: attachment.id) +
+          "/" + URI.encode_www_form_component(attachment.filename)
+    url += "?review_id=#{target.id}" if target.is_a?(CodeReview)
+    url
+  end
+
+  # True when the target points at a change or changeset that no longer exists
+  # and records no repository of its own (deleting a repository leaves this).
+  def code_review_repository_lost?(target)
+    lost = (target.change_id && !target.change) ||
+           (target.is_a?(CodeReviewAssignment) && target.changeset_id && !target.changeset)
+    lost && !target.repository_identifier
+  end
+
+  # Query of the repository screen: `review_id` opens the review's popup.
+  def code_review_target_query(target)
+    query = {}
+    query[:review_id] = target.id if target.is_a?(CodeReview)
+    query[:rev_to] = target.rev_to if target.rev_to.present?
+    query
   end
 end

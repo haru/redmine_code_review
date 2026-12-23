@@ -4,16 +4,15 @@
 %>
 
 <%
-unless User.current.allowed_to?({:controller => 'code_review', :action => 'show'}, project)
-  return
-end
-
-%>
-
-<% if issue.code_review %>
-<%
+# Each row is shown only to users who may view reviews of the project the review
+# was requested in, which is not necessarily the issue's project.
 review = issue.code_review
+assignment = issue.code_review_assignment
+# This hook is rendered in the issue view, which does not load the plugin's helpers.
+extend CodeReviewHelper
 %>
+
+<% if review && User.current.allowed_to?(:view_code_review, review.project) %>
   <tr>
     <td><b><%= l(:code_review) %>:</b></td>
     <td colspan="3">
@@ -24,16 +23,13 @@ review = issue.code_review
         label = URI.decode_www_form_component("#{review.repository_identifier + ':' if review.repository_identifier}#{review.path}#{'@' + review.revision if review.revision}:line #{review.line}")
       end
       -%>
-      <%= link_to(label,
-        :controller => 'code_review', :action => 'show', :id => project, :review_id => review.id, :repository_id => review.repository_identifier) %>
+      <%= link_to(code_review_link_label(review, issue, label),
+        :controller => 'code_reviews', :action => 'show', :id => review.id) %>
     </td>
   </tr>
 <% end %>
-<% if issue.code_review_assignment %>
-  <%
-  assignment = issue.code_review_assignment
-  repository_id = assignment.repository_identifier
-%>
+<% if assignment && User.current.allowed_to?(:view_code_review, assignment.project) %>
+  <% repository_id = assignment.repository_identifier %>
   <tr>
     <td><b><%= l(:review_assigned_for) %>:</b></td>
     <td colspan="3">
@@ -41,17 +37,15 @@ review = issue.code_review
         <%
         label = URI.decode_www_form_component("#{repository_id + ':' if repository_id}#{assignment.path}#{'@' + assignment.revision if assignment.revision}")
         -%>
-        <%= link_to(label,
-          :controller => 'code_review', :action => 'show', :id => project, :assignment_id => assignment.id, :repository_id => repository_id) %>
+        <%= link_to(code_review_link_label(assignment, issue, label),
+          :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) %>
       <% elsif assignment.revision %>
-        <%
-        repo = project unless repository_id
-        repo ||= assignment.repository
-      %>
         <%= l(:label_revision) + " "%>
-      <%=  link_to_revision(assignment.revision, repo) %>
+        <%= link_to(code_review_link_label(assignment, issue, format_revision(assignment.revision)),
+          :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) %>
       <% elsif assignment.attachment %>
-        <%= link_to(assignment.attachment.filename, :controller => 'attachments', :action => 'show', :id => assignment.attachment.id) %>
+        <%= link_to(code_review_link_label(assignment, issue, assignment.attachment.filename),
+          :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) %>
       <% end %>
     </td>
   </tr>

@@ -1,0 +1,40 @@
+# Code Review plugin for Redmine
+# Copyright (C) 2009-2023 Haruyuki Iida
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+
+# A single review assignment, addressed by its own id. The project is taken from
+# the assignment, and permissions are checked in that project.
+class CodeReviewAssignmentsController < ApplicationController
+  before_action :find_assignment, :authorize
+
+  include CodeReviewHelper
+
+  def show
+    url = code_review_target_url(@assignment)
+    return render_404 unless url
+    redirect_to url
+  end
+
+  private
+
+  def find_assignment
+    @assignment = CodeReviewAssignment.find(params[:id])
+    # @project must be set before calling the authorize filter
+    @project = @assignment.project
+  rescue ActiveRecord::RecordNotFound
+    render_404
+  end
+end

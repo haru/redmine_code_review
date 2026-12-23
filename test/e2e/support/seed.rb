@@ -65,6 +65,10 @@ private_project.trackers = Tracker.all.to_a
 private_project.save!
 Member.create!(project: private_project, principal: user, roles: [ role ])
 
+# Has every review permission, but in the private project only.
+other = create_user("e2e-other", PASSWORD)
+Member.create!(project: private_project, principal: other, roles: [ role ])
+
 # Project for settings and auto-assign scenarios, so the main project's settings stay untouched.
 # It points at the same git repository; the setting is created first (auto-assign disabled)
 # so importing the two seeded commits creates no assignment.
@@ -122,6 +126,7 @@ File.write(work_dir.join("seed.json"), JSON.pretty_generate(
   user: { login: user.login, password: PASSWORD },
   viewer: { login: viewer.login, password: PASSWORD },
   outsider: { login: outsider.login, password: PASSWORD },
+  other: { login: other.login, password: PASSWORD },
   project: project.identifier,
   privateProject: private_project.identifier,
   settingsProject: settings_project.identifier,

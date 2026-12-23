@@ -112,14 +112,18 @@ describe('review popup actions', () => {
       click('multi-apply');
       await flushReady();
 
-      expect(fetch.mock.calls[0][0]).toBe('/multi?cf%5B%5D=a&cf%5B%5D=b');
+      expect(fetch.mock.calls[0][0]).toBe('/multi');
+      expect(fetch.mock.calls[0][1].body).toBe('cf%5B%5D=a&cf%5B%5D=b');
     });
 
-    it('applies a popup form with GET into #show_review_<id>', async () => {
+    it('applies a popup form with POST into #show_review_<id>', async () => {
       click('reply-apply');
       await flushReady();
 
-      expect(fetch.mock.calls[0][0]).toBe('/reply?reply=hi');
+      const [url, init] = fetch.mock.calls[0];
+      expect(url).toBe('/reply');
+      expect(init.method).toBe('POST');
+      expect(init.body).toBe('reply=hi');
       expect(document.getElementById('show_review_3').textContent).toBe('result');
     });
 

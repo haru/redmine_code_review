@@ -50,7 +50,10 @@ test('shows the reviewed revision on the issue page after saving an assignment',
   // dropped by the browser; assert on the label and the revision link instead.
   const issue = page.locator('div.issue.details');
   await expect(issue).toContainText('Review assigned for');
-  await expect(issue.locator(`a[href$="/revisions/${revision}"]`)).toBeVisible();
+  const link = issue.locator('a[href^="/code_review_assignments/"]');
+  await expect(link).toHaveText(revision);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/repository/${seed.repository}/revisions/${revision}$`));
 });
 
 test('marks the revision as assigned on the revision page and the revisions list', async ({ page }) => {

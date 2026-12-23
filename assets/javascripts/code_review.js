@@ -123,7 +123,6 @@ function crReadDiffState(el) {
   }
   return {
     addReviewUrl: crData(el, 'add-review-url') + '?' + query,
-    showReviewUrl: crData(el, 'show-review-url'),
     images: { add: crData(el, 'add-image'), show: crData(el, 'show-image'), showClosed: crData(el, 'show-closed-image') },
     titles: { addForm: crData(el, 'add-form-title'), reviewDialog: crData(el, 'review-dialog-title') },
     path,
@@ -202,8 +201,9 @@ function clickPencil(event) {
  * @param {number} reviewId - Id of the review issue.
  * @param {boolean} isClosed - True when the review is closed.
  * @param {number} fileCount - Index of the file within the diff.
+ * @param {string} url - URL of the review, loaded into the popup.
  */
-function setShowReviewButton(line, reviewId, isClosed, fileCount) {
+function setShowReviewButton(line, reviewId, isClosed, fileCount, url) {
   const span = document.getElementById(`review_span_${line}_${fileCount}`);
   if (!span) {
     return;
@@ -214,6 +214,9 @@ function setShowReviewButton(line, reviewId, isClosed, fileCount) {
   span.append(inner);
   const popup = document.createElement('div');
   popup.id = `show_review_${reviewId}`;
+  if (url !== undefined) {
+    popup.setAttribute('data-cr-url', url);
+  }
   document.getElementById('code_review').append(popup);
   const img = inner.querySelector('img');
   if (img) {
@@ -241,8 +244,9 @@ function popupReview(reviewId) {
  */
 function showReview(reviewId) {
   const el = document.getElementById(`show_review_${reviewId}`);
+  const url = crAttr(el, 'data-cr-url');
   crOpenDialog(el, { title: crDiff.titles.reviewDialog });
-  return crLoad(el, crDiff.showReviewUrl, { method: 'POST', params: { review_id: reviewId } });
+  return crLoad(el, url, { method: 'GET' });
 }
 
 /**
@@ -297,7 +301,7 @@ function crInitDiffView(el) {
   crDiff = crReadDiffState(el);
   setAddReviewButton();
   for (const review of crAttrJson(el, 'data-cr-reviews')) {
-    setShowReviewButton(review.line, review.id, review.closed, review.file_count);
+    setShowReviewButton(review.line, review.id, review.closed, review.file_count, review.url);
   }
   if (el.hasAttribute('data-cr-popup-review-id')) {
     popupReview(crAttrInt(el, 'data-cr-popup-review-id'));
@@ -316,7 +320,8 @@ function crInitReviewAdded(el) {
     throw new Error(`code_review: no line ${line} in file ${fileCount} to show the new review on`);
   }
   hideForm();
-  setShowReviewButton(line, crAttrInt(el, 'data-cr-review-id'), false, fileCount);
+  setShowReviewButton(line, crAttrInt(el, 'data-cr-review-id'), false, fileCount,
+    crAttr(el, 'data-cr-review-url'));
 }
 
 /**
@@ -392,13 +397,13 @@ function crActionReloadReviewForm(el) {
 }
 
 /**
- * Sends an update or reply form of a shown review (GET) and shows the result.
+ * Sends an update or reply form of a shown review (POST) and shows the result.
  * @param {Element} el - The action element.
  * @returns {Promise<void>} Resolves after the result was displayed.
  */
 function crActionApplyPopupForm(el) {
   return crSubmitForm('#' + crAttr(el, 'data-cr-form'), '#show_review_' + crAttr(el, 'data-cr-review-id'),
-    crAttr(el, 'data-cr-url'), 'GET');
+    crAttr(el, 'data-cr-url'), 'POST');
 }
 
 // Document-level listeners, bound once (the review partial is rendered on every
