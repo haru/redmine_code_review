@@ -1,8 +1,8 @@
 ---
 title: CodeReviewAssignment model
 type: component
-sources: [S010, S011, S017]
-updated: 2026-11-21
+sources: [S010, S011, S017, S052]
+updated: 2026-12-23
 ---
 
 # CodeReviewAssignment model
@@ -12,6 +12,14 @@ A review task: it links a created `Issue` to a changeset, change or attachment (
 ## Shape
 - `belongs_to` `issue`, `change`, `changeset`, `attachment`. Only `issue_id` is validated as present (S010).
 - `is_closed?` is `issue.closed?`. `path` is `file_path`. `diff_all` is true when the path is blank. `revision` is `rev` or else the changeset revision. `repository` comes from the change's changeset, else the changeset, and `repository_identifier` from the repository's `identifier_param` (S010).
+
+## `project`
+The project the review was requested in, which does not change when the issue moves (S052). In order:
+1. the repository's project, from the change or changeset;
+2. the attachment's project;
+3. the project the issue was created in: the old value of the first `project_id` journal entry, else the current project. It is nil if that project was deleted, so access is refused.
+
+Permissions for `code_review_assignments/:id` are checked in this project; see [Why reviews are addressed by id](./review-urls-by-id.md) (S052).
 
 ## `create_with_changeset(changeset)`
 1. Loads the project's setting through `find_or_create` and its `auto_assign_settings` (S010).

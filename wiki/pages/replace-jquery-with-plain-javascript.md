@@ -1,8 +1,8 @@
 ---
 title: Why plain JavaScript instead of jQuery
 type: decision
-sources: [S043, S044]
-updated: 2026-11-23
+sources: [S043, S044, S052]
+updated: 2026-12-23
 ---
 
 # Why plain JavaScript instead of jQuery
@@ -15,7 +15,7 @@ Feature 007 removes jQuery and jQuery UI from the plugin's browser code (`code_r
 - **View hand-off**: `data-cr-init` and `data-cr-action` replace all inline scripts and handler attributes (S043).
 - **Scripts stay classic scripts** (not ES modules), loaded in the order dialog → loader → `code_review.js` → `code_review_settings.js`. Redmine has no official way to register plugin modules in its importmap, and modules would force a rewrite of the test loader and ESLint blocks (S043).
 - **Supported Redmine stays at 6.0 or later.** Stimulus would have forced dropping 6.x, which is why Stimulus was rejected; no decision to drop 6.x was ever made (an earlier record saying 7.0 or later was wrong and is corrected in spec FR-012 and research R8) (S043), so `init.rb`, CI, README, AGENTS and the constitution keep the 6.0 floor. Whether the jQuery-free code runs on 6.x is not yet verified (S043).
-- **Behavior is preserved**: server responses and HTTP methods do not change, so the update and reply forms still send GET. That is weak for CSRF but out of scope (S043).
+- **Behavior is preserved**: server responses and HTTP methods do not change, so in feature 007 the update and reply forms still sent GET, which is weak for CSRF but was out of scope (S043). Feature 009 changed this: update is now PATCH (sent as a POST) and reply is POST, see [Why reviews are addressed by id](./review-urls-by-id.md) (S052).
 
 ## Rejected alternatives
 - Direct `XMLHttpRequest`: no advantage over `fetch`. Re-creating scripts after `innerHTML`: `createContextualFragment` does it in one line (S043).

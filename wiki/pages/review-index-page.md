@@ -1,8 +1,8 @@
 ---
 title: Review index page
 type: component
-sources: [S007, S008, S019, S020, S022, S031, S045]
-updated: 2026-11-23
+sources: [S007, S008, S019, S020, S022, S031, S045, S053]
+updated: 2026-12-23
 ---
 
 # Review index page
@@ -13,7 +13,7 @@ updated: 2026-11-23
 - A "show closed reviews" checkbox appears only when the project has at least one review (`@all_review_count > 0`). The checkbox has `data-cr-action="toggle-closed"` and the index URL in `data-cr-url`, with no inline handler (S031). On `change`, `crActionToggleClosed` POSTs `{show_closed: <checked>}` to that URL with `crLoad` and puts the response into `#content` (S022, S045); the route allows POST (S019). The controller reads `params['show_closed'] == 'true'` and renders without the layout for XHR requests (S008).
 - If the list is empty it shows the "no data" text. So a project with only closed reviews and the box unticked shows the checkbox together with "no data".
 - Columns: `#` (links to the issue), status, subject, path, line, revision, committer, reviewer, date. Every column except line is sortable.
-- The path cell decodes the path with `URI.decode_www_form_component`, shortens a path longer than 55 characters to its first 15 characters, `...` and its last 35, shows the full path as the link title, and links to `show` (S031). The decode has the `+` and bad-`%` problem described on [Manual assignment flow](./manual-assignment-flow.md) (S031).
+- The path cell decodes the path with `URI.decode_www_form_component`, shortens a path longer than 55 characters to its first 15 characters, `...` and its last 35, shows the full path as the link title, and links to [`code_reviews/:id`](./review-urls-by-id.md) (S031, S053). The decode has the `+` and bad-`%` problem described on [Manual assignment flow](./manual-assignment-flow.md) (S031).
 - Committer is the changeset author, and reviewer is the issue author (S031, S007).
 
 ## Gotchas
