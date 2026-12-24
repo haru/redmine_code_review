@@ -18,6 +18,9 @@
 # A single review assignment, addressed by its own id. The project is taken from
 # the assignment, and permissions are checked in that project.
 class CodeReviewAssignmentsController < ApplicationController
+  # Redmine already enables this via default_protect_from_forgery; declared
+  # explicitly so static analysis (CodeQL) of the plugin alone can see it.
+  protect_from_forgery with: :exception, prepend: true
   before_action :find_assignment, :authorize
 
   include CodeReviewHelper
