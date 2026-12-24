@@ -1,8 +1,8 @@
 ---
 title: Revision page integration
 type: component
-sources: [S022, S024, S028]
-updated: 2026-11-23
+sources: [S022, S024, S028, S053]
+updated: 2026-12-23
 ---
 
 # Revision page integration
@@ -15,7 +15,7 @@ For users with `assign_code_review`, it renders `#code_review_assignments`: a li
 ## Review data for the file list (S028)
 The partial emits a `<div data-cr-init="revision-view">` with no script (S028). It carries:
 - `data-cr-urlprefix`: the revision's `.../<identifier>/entry` URL;
-- `data-cr-reviews`: one JSON object keyed by `'/<path>'` (a leading `/` is added), whose value lists `{id, link, closed}` per review; `link` is an HTML link (`#<issue id> <subject>(<status>)` to the `show` action) (S028).
+- `data-cr-reviews`: one JSON object keyed by `'/<path>'` (a leading `/` is added), whose value lists `{id, link, closed}` per review; `link` is an HTML link (`#<issue id> <subject>(<status>)` to [`code_reviews/:id`](./review-urls-by-id.md)) (S028, S053).
 
 `crInitRevisionView` strips the prefix (and any query string) from each `li.change` link to recover the path, then appends a `<ul>` of `code_review_summary` items, with the closed or open review icon, under the entry (S022). Folders and entries without a link are skipped (S022). Every change gets a key, so changes with no reviews still get an empty `<ul>` (S022, S028). See [crLoad and data-cr-* attributes](./review-view-data-attributes.md) for the marker mechanism.
 

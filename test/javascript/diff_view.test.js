@@ -55,7 +55,7 @@ describe('diff view', () => {
     });
 
     it('throws naming the attribute when a required one is missing', () => {
-      expect(() => render({ 'show-review-url': null })).toThrow('data-cr-show-review-url');
+      expect(() => render({ 'add-review-url': null })).toThrow('data-cr-add-review-url');
     });
 
     it('throws when the reviews are not valid JSON', () => {
@@ -122,7 +122,7 @@ describe('diff view', () => {
     const reviews = (list) => JSON.stringify(list);
 
     it('adds the review icon and an empty popup target for each review', () => {
-      render({ reviews: reviews([{ id: 7, line: 1, file_count: 0, closed: false }]) });
+      render({ reviews: reviews([{ id: 7, line: 1, file_count: 0, closed: false, url: '/code_reviews/7' }]) });
 
       expect(document.querySelector('#review_7 img').getAttribute('src')).toBe('/images/review.png');
       expect(document.querySelector('#code_review > #show_review_7')).not.toBeNull();
@@ -141,24 +141,32 @@ describe('diff view', () => {
     });
 
     it('loads and opens the review popup when the icon is clicked', async () => {
-      render({ reviews: reviews([{ id: 7, line: 1, file_count: 0, closed: false }]) });
+      render({ reviews: reviews([{ id: 7, line: 1, file_count: 0, closed: false, url: '/code_reviews/7' }]) });
 
       document.querySelector('#review_7 img').click();
       await flushReady();
 
       const [url, init] = fetch.mock.calls[0];
-      expect(url).toBe('/code_review/show');
-      expect(init.method).toBe('POST');
-      expect(init.body).toBe('review_id=7');
+      expect(url).toBe('/code_reviews/7');
+      expect(init.method).toBe('GET');
       expect(document.querySelector('.cr-dialog #show_review_7').textContent).toBe('loaded');
       expect(document.querySelector('.cr-dialog-title').textContent).toBe('Code review');
+    });
+  });
+
+  describe('showReview', () => {
+    it('refuses a review without a URL instead of guessing one', () => {
+      render({ reviews: JSON.stringify([{ id: 7, line: 1, file_count: 0, closed: false }]) });
+
+      expect(() => showReview(7)).toThrowError(/data-cr-url/);
+      expect(fetch).not.toHaveBeenCalled();
     });
   });
 
   describe('popupReview', () => {
     it('scrolls to the icon and opens the popup for the review of the marker', async () => {
       render({
-        reviews: JSON.stringify([{ id: 7, line: 1, file_count: 0, closed: false }]),
+        reviews: JSON.stringify([{ id: 7, line: 1, file_count: 0, closed: false, url: '/code_reviews/7' }]),
         'popup-review-id': '7',
       });
       await flushReady();

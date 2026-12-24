@@ -1,26 +1,28 @@
 ---
 title: CodeReviewController actions
 type: component
-sources: [S001, S003, S005, S008, S017, S026, S027, S028, S029, S031]
-updated: 2026-11-21
+sources: [S001, S003, S005, S008, S017, S026, S027, S028, S029, S031, S052, S053]
+updated: 2026-12-23
 ---
 
 # CodeReviewController actions
 
-Actions (S001):
-- CRUD: `index`, `new`, `show`, `update`, `reply`, `destroy`.
-- Repository views, rendered as partials and inserted via AJAX: `update_diff_view`, `update_attachment_view`, `update_revisions_view` (multi-revision).
+Actions:
+- `CodeReviewController` (features of a project): `index`, `new`, and `show`, which only redirects former URLs (S008, S053).
+- `CodeReviewsController`: `show`, `update`, `reply`, `destroy` on one review; `CodeReviewAssignmentsController`: `show` (S053). Why: [reviews by id](./review-urls-by-id.md).
+- Repository views, rendered as partials and inserted via AJAX: `update_diff_view`, `update_attachment_view`, `update_revisions_view` (multi-revision) (S001).
 - Utility: `assign`, `preview` (Markdown), `forward_to_revision`.
 
-Before filters: `find_project`, `authorize`, `find_user`, `find_setting`, `find_repository`, `find_priorities` (S001).
+Before filters of `CodeReviewController`, all skipped for `show`: `find_project`, `authorize`, `find_user`, `find_setting`, `find_repository`, `find_priorities` (S008). The two record controllers load the record, set `@project` from it, then `authorize`; an unknown id is a 404 (S052).
 
 Creating a review (`POST new`): build `CodeReview` and `Issue` from params, `issue.save!`, `review.save!`, then render the `add_success` partial. Write actions use transactions (S001).
 
-Response types: `index` is HTML/XHR, `new`, `update_diff_view` and `reply` render partials, and `show` renders a partial or redirects. `reply` adds journal entries to the review's issue (S003). The JS callers are listed in [Review frontend](./review-frontend-javascript.md).
+Response types: `index` is HTML/XHR, `new` and `update_diff_view` render partials. `reply` adds journal entries to the review's issue (S003). The JS callers are listed in [Review frontend](./review-frontend-javascript.md).
 
-## Behavior of the other actions (S008)
+## Behavior (S008)
 - `index`: sorted and paginated, closed reviews hidden unless `show_closed=true`. It joins change, changeset, issue and status tables (S008). The page it renders is on [Review index page](./review-index-page.md) (S031).
-- `show`: for XHR or `update` requests it renders the `show` partial. Otherwise it redirects to the repository diff or attachment page, adding `review_id` (S008).
+- `code_reviews#show`: XHR renders the popup partial. Otherwise it redirects to the diff, entry, revision or attachment page in the review's project, or answers 404 if that cannot be determined (S052). `code_review_assignments#show` redirects the same way, through `code_review_target_url` in the helper (S052).
+- `code_review#show`: redirects `assignment_id` or `review_id` to the new URL, else 404 (S008).
 - `reply` (see [Review popup](./review-popup-view.md) for its forms, S029): sets `lock_version` from params and adds a journal on the issue. `StaleObjectError` sets `@error` to the locking-conflict message and re-renders the partial (S008).
 - `update`: saves the review and issue in a transaction and mails `Mailer.deliver_issue_edit` only if `issue_updated` is in `Setting.notified_events`. The locking handling is the same as `reply` (S008).
 - `destroy`: destroys the review's **issue** and answers `delete success.` as plain text (S008).

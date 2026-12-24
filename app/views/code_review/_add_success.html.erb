@@ -19,6 +19,7 @@
 <%= content_tag :div, nil, data: {
   cr_init: 'review-added',
   cr_review_id: @review.id,
+  cr_review_url: url_for(controller: 'code_reviews', action: 'show', id: @review.id),
   cr_line: @review.line,
   cr_file_count: @review.file_count
 } %>

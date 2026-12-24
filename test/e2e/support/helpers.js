@@ -12,6 +12,7 @@ const seed = require(path.join(workDir, 'seed.json'));
 for (const keys of [
   ['user', 'login'], ['user', 'password'], ['viewer', 'login'], ['viewer', 'password'],
   ['outsider', 'login'], ['outsider', 'password'],
+  ['other', 'login'], ['other', 'password'],
   ['project'], ['repository'], ['revision'], ['path'],
   ['privateProject'], ['settingsProject'], ['settingsRepository'],
   ['patchAttachment', 'id'], ['patchAttachment', 'filename'], ['patchIssue'],
@@ -38,13 +39,14 @@ function attachmentUrl() {
   return `/attachments/${seed.patchAttachment.id}`;
 }
 
-// URL of the plugin's show action for one review.
-function reviewShowUrl(id, project = seed.project) {
-  return `/projects/${project}/code_review/show?review_id=${id}`;
+// URL of one review. It names no project: the server takes it from the review.
+function reviewShowUrl(id) {
+  return `/code_reviews/${id}`;
 }
 
 // `who` is 'user' (reviewer with all review permissions), 'viewer' (view only) or
-// 'outsider' (not a member of the project).
+// 'outsider' (not a member of the project); 'other' has all review permissions, but in
+// the private project only.
 async function login(page, who = 'user') {
   const account = seed[who];
   await page.goto('/login');

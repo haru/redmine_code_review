@@ -45,6 +45,18 @@ class CodeReviewControllerTest < ActionController::TestCase
   end
 
   context "index" do
+    should "list paths as they are, without interpreting their markup" do
+      @request.session[:user_id] = 1
+      project = Project.find(1)
+      project.enable_module!(:code_review)
+      create(:code_review, project: project, issue: Issue.generate!(project: project),
+                             file_path: "/100%+<b>x</b>.md")
+      get :index, params: { id: 1 }
+      assert_response :success
+      assert_select "td.path a", text: "/100%+<b>x</b>.md"
+      assert_select "td.path b", 0
+    end
+
     should "show review list" do
       @request.session[:user_id] = 1
       get :index, params: { id: 1 }
@@ -165,37 +177,34 @@ class CodeReviewControllerTest < ActionController::TestCase
     end
   end
 
-  def test_show
-    @request.session[:user_id] = 1
-    get :show, params: { id: 1, review_id: 9 }
-    assert_response :found
-    # assert_template '_show'
-  end
-
-  context "show" do
-    should "be success with review_id" do
+  context "show (former URL)" do
+    should "redirect to the review whatever project is named" do
       @request.session[:user_id] = 1
+      [ 1, 2, "no-such-project" ].each do |project|
+        get :show, params: { id: project, review_id: 9 }
+        assert_redirected_to "/code_reviews/9"
+      end
+    end
+
+    should "redirect a user without any permission and leave the check to the destination" do
       get :show, params: { id: 1, review_id: 9 }
-      assert_response :found
-      # assert_template '_show'
+      assert_redirected_to "/code_reviews/9"
     end
-    should "be success with assignment_id" do
-      @request.session[:user_id] = 1
-      get :show, params: { id: 1, assignment_id: 1 }
-      assert_response :found
-      # assert_template '_show'
-    end
-  end
 
-  def test_destroy
-    project = Project.find(1)
-    Issue.generate!(project: project)
-    review = FactoryBot.create(:code_review, project: project)
-    count = CodeReview.all.length
-    @request.session[:user_id] = 1
-    get :destroy, params: { id: 1, review_id: review.id }
-    assert_response :success
-    assert_equal(count - 1, CodeReview.all.length)
+    should "redirect a POST as well" do
+      post :show, params: { id: 1, review_id: 9 }
+      assert_redirected_to "/code_reviews/9"
+    end
+
+    should "redirect to the assignment, which wins over a review" do
+      get :show, params: { id: 1, assignment_id: 1, review_id: 9 }
+      assert_redirected_to "/code_review_assignments/1"
+    end
+
+    should "answer 404 without any id" do
+      get :show, params: { id: 1 }
+      assert_response :not_found
+    end
   end
 
   context "assign" do
@@ -206,105 +215,6 @@ class CodeReviewControllerTest < ActionController::TestCase
       assert_match(/issues\/new/, @response.location)
       assert_includes(CGI.unescape(@response.location), "code[change_id]=1")
     end
-  end
-
-  context "reply" do
-    should "create reply for review" do
-      @request.session[:user_id] = 1
-
-      review = CodeReview.find(9)
-      get :reply, params: { id: 1, review_id: 9,
-                            reply: { comment: "aaa" }, issue: { lock_version: review.issue.lock_version } }
-      assert_response :success
-      assert_template "_show"
-      assert_nil assigns(:error)
-    end
-
-    should "not create reply if anyone replied sametime" do
-      @request.session[:user_id] = 1
-
-      review = CodeReview.find(9)
-      get :reply, params: { id: 1, review_id: 9,
-                            reply: { comment: "aaa" }, issue: { lock_version: review.issue.lock_version + 1 } }
-      assert_response :success
-      assert_template "_show"
-      assert_not_nil assigns(:error)
-    end
-  end
-
-  def test_edit_form_cancel_hides_the_whole_edit_box
-    @request.session[:user_id] = 1
-    review = CodeReview.find(9)
-    get :reply, params: { id: 1, review_id: 9,
-                          reply: { comment: "aaa" }, issue: { lock_version: review.issue.lock_version } }
-    assert_response :success
-    # The box shown by the Update link is #update-form-<id>; hiding only the form inside it
-    # would leave an empty frame behind.
-    assert_select "div#update-form-9 button[data-cr-action=display][data-cr-hide='#update-form-9']", text: "Cancel"
-  end
-
-  def test_reply_lock_error
-    @request.session[:user_id] = 1
-    get :reply, params: { id: 1, review_id: 9,
-                          reply: { comment: "aaa" }, issue: { lock_version: 1 } }
-    assert_response :success
-    assert_template "_show"
-    assert assigns(:error)
-  end
-
-  #  def test_close
-  #    @request.session[:user_id] = 1
-  #    review_id = 9
-  #    review = CodeReview.find(review_id)
-  #    review.reopen
-  #    review.save
-  #    assert !review.is_closed?
-  #    get :close, :id => 1, :review_id => review_id
-  #    assert_response :success
-  #    assert_template '_show'
-  #    review = CodeReview.find(review_id)
-  #    assert review.is_closed?
-  #  end
-  #
-  #  def test_reopen
-  #    @request.session[:user_id] = 1
-  #    review = CodeReview.find(1)
-  #    review.close
-  #    review.save
-  #    assert review.is_closed?
-  #    get :reopen, :id => 1, :review_id => 1
-  #    assert_response :success
-  #    assert_template '_show'
-  #    review = CodeReview.find(1)
-  #    assert !review.is_closed?
-  #  end
-
-  def test_update
-    @request.session[:user_id] = 1
-    review_id = 9
-    review = CodeReview.find(review_id)
-    assert_equal("Unable to print recipes", review.comment)
-    post :update, params: { id: 1, review_id: review_id,
-                           review: { comment: "bbb", lock_version: review.lock_version },
-                           issue: { lock_version: review.issue.lock_version } }
-    assert_response :success
-    review = CodeReview.find(review_id)
-    assert_equal("bbb", review.comment)
-  end
-
-  def test_update_lock_error
-    @request.session[:user_id] = 1
-    review_id = 9
-    review = CodeReview.find(review_id)
-    review.save!
-    assert_equal("Unable to print recipes", review.comment)
-    post :update, params: { id: 1, review_id: review_id,
-                           review: { comment: "bbb", lock_version: review.lock_version },
-                           issue: { lock_version: 1 } }
-    assert_not_nil assigns(:error)
-    assert_response :success
-    review = CodeReview.find(review_id)
-    assert_equal("Unable to print recipes", review.comment)
   end
 
   def test_update_diff_view
@@ -361,34 +271,6 @@ class CodeReviewControllerTest < ActionController::TestCase
       get :update_revisions_view, params: { id: 1, changeset_ids: "1,2,3" }
       assert_response :success
       assert_equal(3, assigns(:changesets).length)
-    end
-  end
-
-  context "show redirect targets" do
-    setup do
-      @request.session[:user_id] = 1
-    end
-
-    should "render the partial for xhr requests" do
-      get :show, params: { id: 1, review_id: 9 }, xhr: true
-      assert_response :success
-      assert_template "_show"
-    end
-
-    should "pass rev_to and drop the path when diff_all is set" do
-      review = create(:code_review, project: Project.find(1), rev: "5", rev_to: "6",
-                                 file_path: "/aaa/bbb", diff_all: true, repository_id: 1)
-      get :show, params: { id: 1, review_id: review.id }
-      assert_response :redirect
-      assert_match(/review_id=#{review.id}&rev_to=6\z/, response.location)
-    end
-
-    should "redirect to the attachment for an attachment review" do
-      review = create(:code_review, project: Project.find(1), action_type: "attachment",
-                                 attachment_id: 1, file_path: "/aaa/bbb")
-      get :show, params: { id: 1, review_id: review.id }
-      assert_response :redirect
-      assert_match(%r{/attachments/1/#{Attachment.find(1).filename}\?review_id=#{review.id}\z}, response.location)
     end
   end
 
@@ -469,6 +351,7 @@ class CodeReviewControllerTest < ActionController::TestCase
       assert_select "#code_review_list script", 0
       assert_select "#code_review_list [onchange]", 0
       assert_select "input#show_closed[data-cr-action=?][data-cr-url]", "toggle-closed"
+      assert_select "td.path a[href=?]", "/code_reviews/9"
     end
 
     should "render update_diff_view as a diff-view marker" do
@@ -482,6 +365,7 @@ class CodeReviewControllerTest < ActionController::TestCase
       assert_equal "true", marker["data-cr-diff"]
       assert_kind_of Array, JSON.parse(marker["data-cr-reviews"])
       assert_match(%r{/code_review/new\z}, marker["data-cr-add-review-url"])
+      assert_nil marker["data-cr-show-review-url"]
       assert_match(/<img/, marker["data-cr-add-image"])
     end
 
@@ -504,7 +388,8 @@ class CodeReviewControllerTest < ActionController::TestCase
       reviews = JSON.parse(cr_marker(response.body, "diff-view")["data-cr-reviews"])
       assert_not_empty reviews
       reviews.each do |entry|
-        assert_equal %w[closed file_count id line], entry.keys.sort
+        assert_equal %w[closed file_count id line url], entry.keys.sort
+        assert_equal "/code_reviews/#{entry['id']}", entry["url"]
       end
     end
 
@@ -516,6 +401,7 @@ class CodeReviewControllerTest < ActionController::TestCase
       assert_match(/\A\d+\z/, marker["data-cr-review-id"])
       assert_equal "3", marker["data-cr-line"]
       assert_match(/\A\d+\z/, marker["data-cr-file-count"])
+      assert_equal "/code_reviews/#{marker['data-cr-review-id']}", marker["data-cr-review-url"]
     end
 
     should "render the new form with actions instead of handlers" do
@@ -534,11 +420,18 @@ class CodeReviewControllerTest < ActionController::TestCase
       assert_includes cr_actions(response.body), "reload-review-form"
     end
 
-    should "render show with actions instead of link_to_function" do
-      get :show, params: { id: 1, review_id: 9 }, xhr: true
-      assert_no_inline_script(response.body)
-      actions = cr_actions(response.body)
-      %w[display toggle apply-popup-form].each { |name| assert_includes actions, name }
+    should "tie a new assignment to the changeset when the file has no change" do
+      post :update_diff_view, params: { id: 1, rev: 1, action_type: "diff" }
+      link = Nokogiri::HTML.fragment(response.body).at_css("#code-review-assign-link a.icon-add")
+      assert_match(/changeset_id=\d+/, link["href"])
+    end
+
+    should "tie a new assignment to the change only when the file has one" do
+      change = Change.find(1)
+      post :update_diff_view, params: { id: 1, rev: change.changeset.revision, path: change.path, action_type: "diff" }
+      link = Nokogiri::HTML.fragment(response.body).at_css("#code-review-assign-link a.icon-add")
+      assert_match(/change_id=\d+/, link["href"])
+      assert_no_match(/changeset_id=\d+/, link["href"])
     end
 
     should "render update_attachment_view as a diff-view marker" do

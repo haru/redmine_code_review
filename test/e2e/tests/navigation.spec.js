@@ -91,5 +91,5 @@ test('expands the review macro in an issue description into a link to the review
   await expect(page).toHaveURL(/\/issues\/\d+$/);
 
   const link = page.locator('div.issue.details .description').getByRole('link', { name: `Review#${id}` });
-  await expect(link).toHaveAttribute('href', new RegExp(`/code_review/show\\?review_id=${id}`));
+  await expect(link).toHaveAttribute('href', new RegExp(`/code_reviews/${id}$`));
 });

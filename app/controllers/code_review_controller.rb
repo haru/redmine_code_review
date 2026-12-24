@@ -19,17 +19,16 @@ class CodeReviewController < ApplicationController
   # Redmine already enables this via default_protect_from_forgery; declared
   # explicitly so static analysis (CodeQL) of the plugin alone can see it.
   protect_from_forgery with: :exception, prepend: true
-  before_action :find_project, :authorize, :find_user, :find_setting, :find_repository, :find_priorities
+  before_action :find_project, :authorize, :find_user, :find_setting, :find_repository, :find_priorities,
+                except: :show
 
   helper :sort
   include SortHelper
-  helper :journals
   helper :projects
   include ProjectsHelper
   helper :issues
   include IssuesHelper
   helper :code_review
-  include CodeReviewHelper
   helper :custom_fields
   include CustomFieldsHelper
 
@@ -59,39 +58,18 @@ class CodeReviewController < ApplicationController
     render template: "code_review/index", layout: !request.xhr?
   end
 
-  def show # rubocop:disable Metrics/AbcSize -- legacy method, refactor separately
-    @review = CodeReview.find(params[:review_id].to_i) if params[:review_id].present?
-    @repository = @review.repository if @review
-    @assignment = CodeReviewAssignment.find(params[:assignment_id].to_i) if params[:assignment_id].present?
-    @repository_id = @assignment.repository_identifier if @assignment
-    @issue = @review.issue if @review
-    @allowed_statuses = @review.issue.new_statuses_allowed_to(User.current) if @review
-    target = @review if @review
-    target = @assignment if @assignment
-    @repository_id = target.repository_identifier
-    if request.xhr? || params[:update].present?
-      render partial: "show"
-    elsif target.path
-      path = URI.decode_www_form(URI.encode_www_form_component(target.path))
-      action_name = target.action_type
-      rev_to = ""
-      rev_to = "&rev_to=" + target.rev_to if target.rev_to
-      if action_name == "attachment"
-        attachment = target.attachment
-        url = url_for(controller: "attachments", action: "show",
-                      id: attachment.id) + "/" + URI.encode_www_form_component(attachment.filename)
-        url << ("?review_id=" + @review.id.to_s) if @review
-      else
-        path = nil if target.diff_all
-        url = url_for(controller: "repositories", action: action_name,
-                      id: @project, repository_id: @repository_id,
-                      rev: target.revision, path: path)
-        url << ("?review_id=" + @review.id.to_s + rev_to) if @review
-        url << ("?r=" + rev_to) unless @review
-      end
-      redirect_to url
+  # Former URL of a review or an assignment, kept for saved links. The project it
+  # names is neither loaded nor checked: the destination decides both.
+  def show
+    if params[:assignment_id].present?
+      redirect_to controller: "code_review_assignments", action: "show", id: params[:assignment_id].to_i
+    elsif params[:review_id].present?
+      redirect_to controller: "code_reviews", action: "show", id: params[:review_id].to_i
+    else
+      render_404
     end
   end
+
   def new # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity -- legacy method, refactor separately
     begin
       CodeReview.transaction { # rubocop:disable Metrics/BlockLength -- legacy method, refactor separately
@@ -265,64 +243,6 @@ class CodeReviewController < ApplicationController
     render partial: "update_diff_view"
   end
 
-
-  def reply
-    begin
-      @review = CodeReview.find(params[:review_id].to_i)
-      @issue = @review.issue
-      @issue.lock_version = params[:issue][:lock_version]
-      comment = params[:reply][:comment]
-      journal = @issue.init_journal(User.current, comment)
-      @review.attributes = params.require(:review).permit(:change_id, :subject, :line, :parent_id, :comment, :status_id, :issue) if params[:review]
-      @allowed_statuses = @issue.new_statuses_allowed_to(User.current)
-
-      @issue.save!
-      if !journal.new_record?
-        # Notify the user only if something was actually changed
-        flash[:notice] = l(:notice_successful_update) # rubocop:disable Rails/ActionControllerFlashBeforeRender -- pre-existing behavior: the flash is shown on the next full page, changing it needs its own test
-      end
-
-      render partial: "show"
-    rescue ActiveRecord::StaleObjectError
-      # Optimistic locking exception
-      @error = l(:notice_locking_conflict)
-      render partial: "show"
-    end
-  end
-
-  def update
-    begin
-      CodeReview.transaction {
-        @review = CodeReview.find(params[:review_id].to_i)
-        journal = @review.issue.init_journal(User.current, nil)
-        @allowed_statuses = @review.issue.new_statuses_allowed_to(User.current)
-        @issue = @review.issue
-        @issue.lock_version = params[:issue][:lock_version]
-        @review.attributes = params.require(:review).permit(:change_id, :subject, :lock_version, :parent_id, :comment, :status_id, :issue)
-        @review.updated_by_id = @user.id
-        @review.save!
-        @review.issue.save!
-        @notice = l(:notice_review_updated)
-        lang = current_language
-        Mailer.deliver_issue_edit(journal) if Setting.notified_events.include?("issue_updated")
-        set_language lang if respond_to? "set_language"
-        render partial: "show"
-      }
-    rescue ActiveRecord::StaleObjectError
-      # Optimistic locking exception
-      @error = l(:notice_locking_conflict)
-      render partial: "show"
-      # rescue => e
-      # throw e
-      # render :partial => 'show'
-    end
-  end
-
-  def destroy
-    @review = CodeReview.find(params[:review_id].to_i)
-    @review.issue.destroy if @review
-    render plain: "delete success."
-  end
 
   def forward_to_revision
     path = params[:path]
