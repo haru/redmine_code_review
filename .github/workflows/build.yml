@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ruby:4.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: RuboCop
         run: ./build-scripts/rubocop.sh
       - name: Slack Notification on Failure
@@ -106,7 +106,7 @@ jobs:
         DB_HOST: ${{ matrix.db }}
         REDMINE_VER: ${{ matrix.redmine_version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # ruby:3.1 is no longer rebuilt, and its CA bundle cannot verify keybase.io, where
       # codecov-action fetches its GPG key.
       - name: Update CA certificates
@@ -165,7 +165,7 @@ jobs:
   javascript:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -208,7 +208,7 @@ jobs:
   lint-javascript:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
