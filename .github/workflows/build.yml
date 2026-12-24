@@ -45,7 +45,7 @@ jobs:
       - name: RuboCop
         run: ./build-scripts/rubocop.sh
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review
@@ -155,7 +155,7 @@ jobs:
       - name: Clean
         run: bash -x ./build-scripts/cleanup.sh
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review
@@ -198,7 +198,7 @@ jobs:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review
@@ -218,7 +218,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review
