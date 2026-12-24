@@ -107,6 +107,10 @@ jobs:
         REDMINE_VER: ${{ matrix.redmine_version }}
     steps:
       - uses: actions/checkout@v4
+      # ruby:3.1 is no longer rebuilt, and its CA bundle cannot verify keybase.io, where
+      # codecov-action fetches its GPG key.
+      - name: Update CA certificates
+        run: apt-get update && apt-get install -y --only-upgrade ca-certificates
       - name: Install
         id: install
         run: bash -x ./build-scripts/install.sh
