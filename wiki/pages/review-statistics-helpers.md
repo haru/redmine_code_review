@@ -1,7 +1,7 @@
 ---
 title: Review statistics helpers
 type: reference
-sources: [S011, S013, S059]
+sources: [S011, S013, S059, S061]
 updated: 2026-12-25
 ---
 
@@ -18,7 +18,8 @@ updated: 2026-12-25
 - Most results are memoized in instance variables. `assignment_count` is the exception.
 
 ## Gotchas (S013)
-- `review_issues` returns the value of `filechanges.each` (the filechanges collection) on its first call, not the review list. Later calls return the memoized list, and a changeset without changes gets nil.
+- `review_issues` and `assignment_issues` were removed: nothing called them and they ignored visibility (S061).
+- Memoized values belong to the user who first asked for them (S061).
 - Method names use the spelling `pourcent`.
 
 Related: [Auto-assignment triggers](./auto-assignment-triggers.md), [Plugin overview](./plugin-overview.md).

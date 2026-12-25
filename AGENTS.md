@@ -83,6 +83,8 @@ Because these are monkey patches on core Redmine classes, changes here can affec
 - Features of a project: `projects/:id/code_review/:action` and `projects/:id/code_review_settings/:action` go to `code_review#*` / `code_review_settings#*`.
 - A single record: `code_reviews/:id` (and `/reply`) and `code_review_assignments/:id` go to `CodeReviewsController` / `CodeReviewAssignmentsController`, which take the project from the record and check permissions there. Link to reviews and assignments only through these; `code_review#show` is a redirect kept for former URLs.
 
+Permissions alone are not enough (ADR 0008): list and count reviews with `CodeReview.visible` / `visible?`, show paths, revisions and file names only when `target_visible?`, and pass any `change_id`, `changeset_id` or `attachment_id` from a request through `CodeReviewTarget.authorize!` before using it.
+
 ### Migrations
 
 `db/migrate/` mixes legacy numbered migrations (`0001_*.rb` … `0021_*.rb`) with newer Rails-timestamped ones (`20220312104356_*.rb`). New migrations should use the timestamped format.

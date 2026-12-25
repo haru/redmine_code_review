@@ -253,12 +253,16 @@ class IssuesControllerTest < ActionController::TestCase
   context "create" do
     should "create code_review_assignment." do
       @request.session[:user_id] = 1
-      post :create, params: { project_id: 1, issue: { subject: "test" }, code: { change_id: 1, changeset_id: 100 } }
+      assert_difference "CodeReviewAssignment.count" do
+        post :create, params: { project_id: 1, issue: { subject: "test" }, code: { change_id: 1, changeset_id: 100 } }
+      end
       assert_response :redirect
+      assignment = CodeReviewAssignment.order(:id).last
+      assert_equal [ 1, 100 ], [ assignment.change_id, assignment.changeset_id ]
     end
   end
 
-  # Project 1 (A) is private and holds the targets; the ticket is created in project 2 (B).
+  # Project 1 is private and holds the targets; the ticket is created in project 2.
   context "create with a review target" do
     setup do
       Project.find(1).update!(is_public: false)

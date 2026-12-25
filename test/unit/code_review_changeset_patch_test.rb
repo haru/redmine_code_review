@@ -46,12 +46,6 @@ class CodeReviewChangesetPatchTest < ActiveSupport::TestCase
     assert_equal(0, changeset.closed_review_count)
   end
 
-  def test_review_issues
-    changeset = Changeset.find(100)
-    reviews = changeset.review_issues
-    assert_equal(2, reviews.length)
-  end
-
   def test_assignment_count
     CodeReviewAssignment.destroy_all
     changeset = Changeset.find(100)
@@ -178,38 +172,6 @@ class CodeReviewChangesetPatchTest < ActiveSupport::TestCase
       changeset = Changeset.find(changeset.id)
       assert_equal(2, changeset.open_assignment_count)
       assert_equal(50, changeset.closed_assignment_pourcent)
-    end
-  end
-
-  context "assignment_issues" do
-    should "returns empty array if changeset has no assignments." do
-      change = create(:change)
-      changeset = change.changeset
-      assert_not_nil(changeset.assignment_issues)
-    end
-
-    should "returns assignments if changeset has assignments." do
-      change = create(:change)
-      changeset = change.changeset
-
-      assert_not_nil change
-      change.code_review_assignments << create(:code_review_assignment, issue_id: 1)
-      change.code_review_assignments << create(:code_review_assignment, issue_id: 2)
-      change.save!
-
-      changeset = Changeset.find(changeset.id)
-      assert_not_nil(changeset.assignment_issues)
-      assert_equal(2, changeset.assignment_issues.length)
-
-      change = create(:change, changeset: changeset)
-
-      change.code_review_assignments << create(:code_review_assignment, issue_id: 3)
-      change.save!
-
-      changeset = Changeset.find(changeset.id)
-      assert_not_nil change
-      assert_not_nil(changeset.assignment_issues)
-      assert_equal(3, changeset.assignment_issues.length)
     end
   end
 

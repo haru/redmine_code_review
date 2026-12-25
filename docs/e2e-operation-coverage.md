@@ -13,7 +13,7 @@ references a GitHub Issue), `not verified`. Coverage = (verified + known failure
 
 | # | Kind | Operation | Permission | Status | Scenarios | Issue / Note |
 |---|------|-----------|------------|--------|-----------|--------------|
-| 1 | server | `code_review#update_diff_view` | view_code_review | verified | review.spec.js › shows a created review again after reloading the diff | |
+| 1 | server | `code_review#update_diff_view` | view_code_review | verified | review.spec.js › shows a created review again after reloading the diff<br>permission.spec.js › a review of a private ticket is hidden from a member who may not view it | |
 | 2 | server | `code_review#update_attachment_view` | view_code_review | verified | attachment.spec.js › offers the add-review control on the lines of an attached patch<br>attachment.spec.js › reviews a line of an attached patch and shows the review after reloading and on the index |  |
 | 3 | server | `code_review#update_revisions_view` | view_code_review | verified | assignment.spec.js › marks the revision as assigned on the revision page and the revisions list |  |
 | 4 | server | `code_review#index` | view_code_review | verified | index.spec.js › lists a registered review on the review index<br>permission.spec.js › an anonymous visitor is sent to the login page for a private project<br>permission.spec.js › a signed-in non-member is forbidden from a private project<br>permission.spec.js › a review of a private ticket is hidden from a member who may not view it | Also fixed: jstoolbar.js was loaded twice on pages with a wiki toolbar (app/views/code_review/_html_header.html.erb) |

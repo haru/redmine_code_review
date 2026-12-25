@@ -20,7 +20,7 @@ require_dependency "changeset"
 module CodeReviewChangesetPatch
   def self.included(base) # :nodoc:
     base.class_eval do
-      has_many :code_review_assignments, dependent: :destroy
+      has_many :code_review_assignments, -> { preload(issue: %i[project status]) }, dependent: :destroy
     end
   end
 end
@@ -54,18 +54,6 @@ module ChangesetInstanceMethodsCodeReview
       @open_reviews = @open_reviews + change.open_reviews
     end
     @open_reviews
-  end
-
-  def review_issues
-    return @review_issues if @review_issues
-    filechanges.each { |change|
-      unless @review_issues
-        @review_issues = change.code_reviews.collect { |issue| issue }
-      else
-        @review_issues = @review_issues + change.code_reviews.collect { |issue| issue }
-      end
-      @review_issues
-    }
   end
 
   def closed_review_count
@@ -117,15 +105,6 @@ module ChangesetInstanceMethodsCodeReview
       @open_assignment_count += change.open_assignment_count
     }
     @open_assignment_count
-  end
-
-  def assignment_issues
-    return @assignment_issues if @assignment_issues
-    @assignment_issues = code_review_assignments
-    filechanges.each { |change|
-      @assignment_issues = @assignment_issues + change.code_review_assignments.collect { |issue| issue }
-    }
-    @assignment_issues
   end
 
   def open_assignments

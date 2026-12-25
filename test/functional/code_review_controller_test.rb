@@ -443,7 +443,7 @@ class CodeReviewControllerTest < ActionController::TestCase
     end
   end
 
-  # Project 1 (A) is private and holds the targets; project 2 (B) is where the requests are made.
+  # Project 1 is private and holds the targets; project 2 is where the requests are made.
   context "targets of another project" do
     setup do
       @source = Project.find(1)

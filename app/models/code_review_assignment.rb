@@ -16,6 +16,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class CodeReviewAssignment < ApplicationRecord
+  include CodeReviewTargetVisibility
+
   belongs_to :issue
   belongs_to :change
   belongs_to :changeset
@@ -24,7 +26,11 @@ class CodeReviewAssignment < ApplicationRecord
 
   # Whether the user may view the ticket of the request.
   def visible?(user = User.current)
-    !!issue&.visible?(user)
+    issue_id.present? && issue.visible?(user)
+  end
+
+  def target_changeset
+    changeset || change&.changeset
   end
 
   def is_closed?

@@ -21,13 +21,15 @@ class CodeReviewTarget
   KEYS = %i[change_id changeset_id attachment_id].freeze
 
   # Raises ::Unauthorized, without telling which id was refused, unless every id
-  # given in `ids` is allowed. With `project`, every target must belong to it.
-  def self.authorize!(ids, project: nil, user: User.current)
+  # given in `ids` is allowed. Every target must belong to `project`, unless it is
+  # nil, and the user needs `permission` in the target's project, if given.
+  def self.authorize!(ids, project:, permission: nil, user: User.current)
     KEYS.each do |key|
       next if ids[key].blank?
 
       found = project_of(key, ids[key].to_i, user)
       raise ::Unauthorized unless found && (project.nil? || found == project)
+      raise ::Unauthorized unless permission.nil? || user.allowed_to?(permission, found)
     end
   end
 
@@ -35,13 +37,12 @@ class CodeReviewTarget
   def self.project_of(key, id, user)
     case key
     when :change_id
-      change = Change.find_by(id: id)
-      change && project_of(:changeset_id, change.changeset_id, user)
+      project_of(:changeset_id, Change.find_by(id: id)&.changeset_id, user)
     when :changeset_id
-      Changeset.visible(user).find_by(id: id)&.repository&.project
+      Changeset.visible(user).find_by(id: id)&.project
     when :attachment_id
       attachment = Attachment.find_by(id: id)
-      attachment.project if attachment&.container && attachment.visible?(user)
+      attachment.project if attachment&.visible?(user)
     end
   end
   private_class_method :project_of

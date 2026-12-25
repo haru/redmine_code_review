@@ -29,6 +29,10 @@ module CodeReviewAttachmentPatch
 end
 
 module AttachmentInstanceMethodsCodeReview
+  # The review requests on the file whose ticket the current user may view.
+  def visible_assignments
+    code_review_assignments.select(&:visible?)
+  end
 end
 
 Attachment.include CodeReviewAttachmentPatch

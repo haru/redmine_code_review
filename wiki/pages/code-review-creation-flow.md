@@ -1,7 +1,7 @@
 ---
 title: Review creation flow
 type: component
-sources: [S001, S008, S021, S059]
+sources: [S001, S008, S021, S059, S061]
 updated: 2026-12-25
 ---
 
@@ -22,10 +22,12 @@ Both GET and POST first check the target ids, and a `parent_id` the user may not
 ## POST: save
 1. `issue.save!` (S008).
 2. If the project setting's `auto_relation?` is true, create a relation (type from `issue_relation_type`) from the review's issue to each issue linked to the changeset. For an attachment whose container is an `Issue`, relate to that issue (S008).
-3. For every open assignment issue of the current user (`open_assignment_issues`), create a `TYPE_RELATES` relation unless it is the review issue's parent. Then add the assignment issue's author as a watcher of the review issue, once per author (S008).
+3. For every open assignment issue of the current user that they may view (`open_assignment_issues`, S061), create a `TYPE_RELATES` relation unless it is the review issue's parent. Then add the assignment issue's author as a watcher of the review issue, once per author (S008).
 4. `review.save!`, then render the `add_success` partial (S008).
 
-`create_relation` silently returns without a relation when the target issue belongs to another project (S008).
+`create_relation` returns without a relation when the target issue belongs to another project or the user may not view it (S008, S061). A relation that fails to save is explained in the form (S061).
+
+An unknown `rev` answers 404 (S061).
 
 ## Error handling
 `ActiveRecord::RecordInvalid` is logged and the form is re-rendered with status 200. The client never sees an HTTP error; the form template shows the failure through `error_messages_for` on `review`, `issue` and `relation` (S008, S021; see [Review frontend](./review-frontend-javascript.md)).

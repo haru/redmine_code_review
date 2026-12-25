@@ -12,7 +12,7 @@ assignment = issue.code_review_assignment
 extend CodeReviewHelper
 %>
 
-<% if review && User.current.allowed_to?(:view_code_review, review.project) %>
+<% if review && User.current.allowed_to?(:view_code_review, review.project) && review.target_visible? %>
   <div class="attribute">
     <div class="label"><%= l(:code_review) %>:</div>
     <div class="value">
@@ -28,7 +28,7 @@ extend CodeReviewHelper
     </div>
   </div>
 <% end %>
-<% if assignment && User.current.allowed_to?(:view_code_review, assignment.project) %>
+<% if assignment && User.current.allowed_to?(:view_code_review, assignment.project) && assignment.target_visible? %>
   <% repository_id = assignment.repository_identifier %>
   <div class="attribute">
     <div class="label"><%= l(:review_assigned_for) %>:</div>

@@ -321,7 +321,7 @@ class CodeReviewsControllerTest < ActionController::TestCase
       end
 
       should "allow a user who may also view the moved ticket" do
-        user = member_of(1, permissions: %i[view_code_review])
+        user = member_of(1, permissions: %i[view_code_review view_changesets])
         User.add_to_project(user, Project.find(2), Role.generate!(permissions: %i[view_issues]))
         @request.session[:user_id] = user.id
         get :show, params: { id: @review.id }
@@ -460,9 +460,7 @@ class CodeReviewsControllerTest < ActionController::TestCase
 
   # Signs in a new user who is a member of project `project_id` only.
   def sign_in_with(project_id, permissions)
-    user = User.generate!
-    User.add_to_project(user, Project.find(project_id), Role.generate!(permissions: permissions))
-    @request.session[:user_id] = user.id
+    @request.session[:user_id] = member_of(project_id, permissions: permissions).id
   end
 
   def change_params

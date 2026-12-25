@@ -22,8 +22,8 @@ module CodeReviewChangePatch
     base.send(:include, ChangeInstanceMethodsCodeReview)
 
     base.class_eval do
-      has_many :code_reviews, dependent: :destroy
-      has_many :code_review_assignments, dependent: :destroy
+      has_many :code_reviews, -> { preload(issue: %i[project status]) }, dependent: :destroy
+      has_many :code_review_assignments, -> { preload(issue: %i[project status]) }, dependent: :destroy
       after_save :review_auto_assign
     end
   end
@@ -31,9 +31,10 @@ end
 
 module ChangeInstanceMethodsCodeReview
   #
-  # for review_issues
+  # for reviews
   #
   # The counts and lists below cover only the tickets the current user may view.
+  # The memoized lists belong to the user who first asked for them.
   def visible_reviews
     code_reviews.select(&:visible?)
   end
@@ -59,7 +60,7 @@ module ChangeInstanceMethodsCodeReview
   end
 
   #
-  # for assignment_issues
+  # for assignments
   #
   def visible_assignments
     code_review_assignments.select(&:visible?)

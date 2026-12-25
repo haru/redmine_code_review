@@ -1,7 +1,7 @@
 ---
 title: Review ↔ Issue delegation
 type: component
-sources: [S001, S007, S008, S014, S020, S055, S059]
+sources: [S001, S007, S008, S014, S020, S055, S059, S061]
 updated: 2026-12-25
 ---
 
@@ -30,7 +30,7 @@ Status is inherited from the issue: `is_closed?` returns `issue.closed?` (S007).
 The `Issue` patch adds `has_one :code_review` and `has_one :code_review_assignment`, both `dependent: :destroy` (S014). Deleting the issue therefore deletes its review or assignment. This is why `CodeReviewsController#destroy` removes the issue only (S055, S014). The module holding the patch's instance methods, `IssueInstanceMethodsCodeReview`, is empty (S014).
 
 ## Assignments
-`open_assignment_issues()` finds related `CodeReviewAssignment` records, keeps open ones assigned to a user, and returns their issues. It gathers assignments from the review's `change`, `changeset` and `attachment` (S007).
+`open_assignment_issues()` finds related `CodeReviewAssignment` records, keeps open ones assigned to a user whose issue the current user may view (S061), and returns their issues. It gathers assignments from the review's `change`, `changeset` and `attachment` (S007).
 
 The method has no side effects. The issue relations and watchers created for open assignments are made by the controller's `new` action (S008); see [Review creation flow](./code-review-creation-flow.md). S001 attributes that work to the model method, which is wrong (S007).
 

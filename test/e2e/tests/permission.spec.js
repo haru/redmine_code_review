@@ -131,10 +131,13 @@ test('a review of a private ticket is hidden from a member who may not view it',
   await login(page);
   const { id } = await createReview(page, 'E2E permission private ticket');
   await editIssue(page, await reviewIssueId(page, id), (p) => p.locator('#issue_is_private').check());
+  const open = await createReview(page, 'E2E permission open ticket');
   await switchUser(page, 'viewer');
 
-  await page.goto(fileDiffUrl());
+  // The address of the hidden review's popup, as another user would share it.
+  await page.goto(fileDiffUrl(`review_id=${id}`));
   await page.waitForLoadState('networkidle');
+  await expect(page.locator(`#review_${open.id}`)).toHaveCount(1);
   await expect(page.locator(`#review_${id}`)).toHaveCount(0);
   await page.goto(`/projects/${seed.project}/code_review/index`);
   await expect(page.locator(`a[href="/code_reviews/${id}"]`)).toHaveCount(0);

@@ -1,7 +1,7 @@
 ---
 title: Revision page integration
 type: component
-sources: [S022, S024, S028, S053, S059]
+sources: [S022, S024, S028, S053, S059, S061]
 updated: 2026-12-25
 ---
 
@@ -17,10 +17,10 @@ The partial emits a `<div data-cr-init="revision-view">` with no script (S028). 
 - `data-cr-urlprefix`: the revision's `.../<identifier>/entry` URL;
 - `data-cr-reviews`: one JSON object keyed by `'/<path>'` (a leading `/` is added), whose value lists `{id, link, closed}` per review; `link` is an HTML link (`#<issue id> <subject>(<status>)` to [`code_reviews/:id`](./review-urls-by-id.md)) (S028, S053).
 
-`crInitRevisionView` strips the prefix (and any query string) from each `li.change` link to recover the path, then appends a `<ul>` of `code_review_summary` items, with the closed or open review icon, under the entry (S022). Folders and entries without a link are skipped (S022). Every change gets a key, so changes with no reviews still get an empty `<ul>` (S022, S028). See [crLoad and data-cr-* attributes](./review-view-data-attributes.md) for the marker mechanism.
+`crInitRevisionView` strips the prefix (and any query string) from each `li.change` link to recover the path, then appends a `<ul>` of `code_review_summary` items, with the closed or open review icon, under the entry (S022). Folders and entries without a link are skipped (S022). The script gives every change it has a key for a `<ul>`, even an empty one (S022, S028); at present the partial emits no reviews, see Gotchas. See [crLoad and data-cr-* attributes](./review-view-data-attributes.md) for the marker mechanism.
 
 ## Gotchas (S028)
-- Only reviews and assignments with a visible issue are emitted (S059; see [Who may see a review](./review-visibility.md)). The per-file list iterates `@changeset.changes`, not the file changes, and has shown nothing since before that filter was added (S059).
+- Only assignments with a visible issue are emitted, and the review list is filtered the same way (S059; see [Who may see a review](./review-visibility.md)). The per-file list iterates `@changeset.changes`, not the file changes, and has shown nothing since before that filter was added (S059).
 - No eager loading: every review's `issue`, `subject` and `status`, and every assignment's `issue`, is loaded one at a time inside the loops.
 - `link` is built server-side with `link_to` and inserted with `innerHTML` (S022, S028), so its escaping is Rails' `link_to`.
 

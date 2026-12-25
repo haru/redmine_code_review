@@ -16,6 +16,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 class CodeReview < ApplicationRecord
   include Redmine::SafeAttributes
+  include CodeReviewTargetVisibility
   belongs_to :project
   belongs_to :change
   belongs_to :issue
@@ -25,8 +26,8 @@ class CodeReview < ApplicationRecord
   validates :project_id, :user_id, :updated_by_id, :issue,
     :subject, :action_type, :line, presence: true
 
-  # The reviews whose ticket the user may view, narrowed in SQL so that counts and
-  # pages agree with the rows. Reviews without a ticket are not included.
+  # The reviews whose ticket the user may view, narrowed in SQL so that hidden ones
+  # are left out of counts and pages too. Reviews without a ticket are not included.
   scope :visible, ->(user = User.current) { joins(issue: :project).where(Issue.visible_condition(user)) }
 
   STATUS_OPEN = 0
@@ -35,7 +36,8 @@ class CodeReview < ApplicationRecord
   # Whether the user may view the ticket holding the review. Permissions of the
   # review project are not included.
   def visible?(user = User.current)
-    !!issue&.visible?(user)
+    # A ticket id that names no ticket is broken data and raises
+    issue_id.present? && issue.visible?(user)
   end
 
   def is_closed?
@@ -61,7 +63,7 @@ class CodeReview < ApplicationRecord
     return file_path if file_path
     return @path if @path
     if attachment_id
-      @path = attachment.filename
+      @path = attachment&.filename
       return @path
     end
     # A review that is not saved yet has no change to resolve a path from
@@ -89,6 +91,10 @@ class CodeReview < ApplicationRecord
 
   def changeset
     @changeset ||= change.changeset if change
+  end
+
+  def target_changeset
+    changeset
   end
 
   def repository
@@ -139,8 +145,9 @@ class CodeReview < ApplicationRecord
 
   delegate :subject, to: :issue
 
-  # An issue the user may not view is handed to the ticket as 0, so that it is
-  # rejected exactly like an unknown one. The typed value is kept for the form.
+  # Core's parent_issue_id= does not check visibility, so an issue the user may not
+  # view is handed over as 0 and rejected exactly like an unknown one. The typed
+  # value is kept for the form.
   def parent_id=(value)
     number = value.to_s.strip
     refused = number.present? && !Issue.visible.exists?(id: number[/\A#?(\d+)\z/, 1])
@@ -156,6 +163,8 @@ class CodeReview < ApplicationRecord
 
   delegate :status_id, to: :issue
 
+  # The tickets of the open requests on this code that are assigned to `user_id`,
+  # leaving out those the current user may not view.
   def open_assignment_issues(user_id)
     issues = []
     assignments = []
@@ -164,7 +173,7 @@ class CodeReview < ApplicationRecord
     assignments = assignments + attachment.code_review_assignments if attachment
 
     assignments.each { |assignment|
-      unless assignment.is_closed?
+      if assignment.visible? && !assignment.is_closed?
         issues << assignment.issue if user_id == assignment.issue.assigned_to_id
       end
     }
