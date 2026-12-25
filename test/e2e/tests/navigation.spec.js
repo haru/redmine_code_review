@@ -99,11 +99,11 @@ test('shows the Settings icon of the repository menu once, in the Redmine look',
   await page.goto(`/projects/${seed.project}/repository`);
   await page.waitForLoadState('networkidle');
 
-  // Guards against a vacuous pass: the plugin stylesheet must be loaded.
+  // Guards against a vacuous pass: the plugin stylesheet must be linked from the page.
   await expect(page.locator('link[rel="stylesheet"][href*="code_review"]')).toHaveCount(1);
 
-  await page.locator('#content .contextual .drdn-trigger').first().click();
-  const settings = page.locator('#content .contextual a.icon-settings').first();
+  await page.locator('#content .contextual .drdn-trigger').click();
+  const settings = page.locator('#content .contextual a.icon-settings');
   await expect(settings).toBeVisible();
   await expect(settings.locator('svg')).toHaveCount(1);
   await expect(settings).toHaveCSS('background-image', 'none');
