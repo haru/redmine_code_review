@@ -8,6 +8,8 @@ page files, not here.
 - [Plugin overview](./pages/plugin-overview.md) — purpose, integration points, data model, Redmine version conflict
 
 ## decision
+- [Who may see a review](./pages/review-visibility.md) — issue and code visibility, target id checks, hidden parent, rejected options
+- [Why reviews are addressed by id](./pages/review-urls-by-id.md) — /code_reviews/:id, project from the record, rejected options, old-assignment limits
 - [Why Playwright for E2E tests](./pages/e2e-playwright-adoption.md) — Node sub-project, Chromium only, rejected alternatives
 - [E2E isolated environment](./pages/e2e-isolated-environment.md) — test env, own sqlite DB, port 4500, run.sh orchestration
 
@@ -23,10 +25,11 @@ page files, not here.
 - [Auto-assignment system](./pages/auto-assignment-system.md) — flow, settings YAML, assignee selection, templates
 - [CodeReviewAssignment model](./pages/code-review-assignment-model.md) — create_with_changeset, templates, gotchas
 - [Manual assignment flow](./pages/manual-assignment-flow.md) — `assign` action plus issue hooks that create the assignment
+- [Review rows on the issue page](./pages/issue-page-review-rows.md) — hook partial, labels, core attribute markup, testing gotchas
 - [Auto-assignment triggers](./pages/auto-assignment-triggers.md) — Change and Changeset hooks that call create_with_changeset
 - [Auto-assignment filters](./pages/auto-assignment-filters.md) — ordered regex filters, first match wins
 - [Review creation flow](./pages/code-review-creation-flow.md) — `new` action: form defaults, relations, watchers
-- [code_review.js internals](./pages/review-javascript-internals.md) — pencil icons, dialogs, dead code
+- [code_review.js internals](./pages/review-javascript-internals.md) — pencil icons, review popups, listing pages
 - [code_review.js loading and error display](./pages/review-javascript-loading-errors.md) — crLoad error flash, delete-link handlers, JSDoc and let/const style
 - [Attachment page integration](./pages/review-attachment-page-view.md) — attachment partial, empty path and diff_all
 - [Add-review link on entry pages](./pages/review-entry-add-review-link.md) — no-revision partial and make_addreview_link
@@ -47,7 +50,7 @@ page files, not here.
 - [Review statistics helpers](./pages/review-statistics-helpers.md) — counts and percentages on Change and Changeset
 
 ## howto
-- [Run the E2E tests](./pages/run-e2e-tests.md) — run.sh, seed data, driving the review UI
+- [Run the E2E tests](./pages/run-e2e-tests.md) — run.sh, seed users and projects, driving the review UI
 - [Run the E2E tests in CI](./pages/run-e2e-in-ci.md) — build-scripts/e2e.sh, e2e-summary.js, step conditions, no-retry gates, failure artifacts
 - [Install and enable the plugin](./pages/install-and-enable-plugin.md) — install, migrate, enable module, verify
 - [Run RuboCop](./pages/run-rubocop.md) — build-scripts/rubocop.sh, 0-target guard, parent-exclusion gotcha

@@ -64,7 +64,7 @@ Restart your Redmine application server (Apache, Nginx, Passenger, etc.).
 ### 6. Configure Permissions
 
 1. Go to **Administration** → **Roles and permissions**
-2. For each role that should use code reviews, grant appropriate permissions:
+2. For each role that should use code reviews, grant appropriate permissions. Users also need Redmine's *View issues* permission to see reviews, and *View changesets* to see the reviewed code paths and to add reviews or requests on a revision:
    - **View code review**: View existing code reviews
    - **Add code review**: Create new code reviews and comments
    - **Edit code review**: Modify existing code reviews

@@ -2,10 +2,11 @@ const { test, expect } = require('../support/fixtures');
 const { seed, fileDiffUrl, reviewShowUrl, login, createReview, openReview } = require('../support/helpers');
 
 // Clicks the Apply button of `formSelector` and waits for the popup to be redrawn by the
-// request to `action`. The popup's forms are sent with a GET, but the method is not checked.
-async function applyPopupForm(page, formSelector, action) {
+// POST to the review (`suffix` is '' for an update, '/reply' for a reply).
+async function applyPopupForm(page, formSelector, suffix) {
+  const pattern = new RegExp(`/code_reviews/\\d+${suffix}$`);
   const [response] = await Promise.all([
-    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/code_review/${action}`)),
+    page.waitForResponse((r) => r.request().method() === 'POST' && pattern.test(new URL(r.url()).pathname)),
     page.locator(formSelector).getByRole('button', { name: 'Apply' }).click(),
   ]);
   expect(response.status()).toBe(200);
@@ -13,10 +14,10 @@ async function applyPopupForm(page, formSelector, action) {
 }
 
 // Clicks Delete in the popup of review `id` (the confirmation must already be handled) and
-// waits for the destroy request: networkidle alone can resolve before the request starts.
+// waits for the DELETE request: networkidle alone can resolve before the request starts.
 async function deleteReview(page, id) {
   const [response] = await Promise.all([
-    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/code_review/destroy')),
+    page.waitForResponse((r) => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/code_reviews/${id}`),
     page.locator(`#show_review_${id}`).getByRole('link', { name: 'Delete' }).click(),
   ]);
   expect(response.status()).toBe(200);
@@ -46,7 +47,7 @@ test('replies to a review and shows the reply after reloading', async ({ page })
   await expect(page.locator(`#reply_${id}`)).toBeVisible();
 
   await page.fill(`#reply_comment_${id}`, 'E2E reply text');
-  await applyPopupForm(page, `#message-form-${id}`, 'reply');
+  await applyPopupForm(page, `#message-form-${id}`, '/reply');
   await expect(popup).toContainText('E2E reply text');
 
   await reopenReview(page, id);
@@ -58,7 +59,7 @@ test('does not add a history entry for an empty reply', async ({ page }) => {
   const popup = page.locator(`#show_review_${id}`);
 
   await popup.getByRole('link', { name: 'Reply' }).click();
-  await applyPopupForm(page, `#message-form-${id}`, 'reply');
+  await applyPopupForm(page, `#message-form-${id}`, '/reply');
   await expect(popup.locator('p.author')).toHaveCount(1);
   await expect(popup.getByRole('heading', { name: 'History' })).toHaveCount(0);
 });
@@ -76,7 +77,7 @@ test('edits the subject and comment of a review and keeps them after reloading',
   await popup.getByRole('link', { name: 'Update' }).click();
   await page.fill(`#review_form_${id} #review_subject`, 'E2E lifecycle edited subject');
   await page.fill(`#review_comment_${id}`, 'E2E edited comment');
-  await applyPopupForm(page, `#review_form_${id}`, 'update');
+  await applyPopupForm(page, `#review_form_${id}`, '');
   await expect(popup).toContainText('E2E lifecycle edited subject');
   await expect(popup).toContainText('E2E edited comment');
 
@@ -92,7 +93,7 @@ test('closes a review and shows it on the index only when closed reviews are inc
 
   await popup.getByRole('link', { name: 'Update' }).click();
   await page.locator(`#review_form_${id} select#review_status_id`).selectOption({ label: 'Closed' });
-  await applyPopupForm(page, `#review_form_${id}`, 'update');
+  await applyPopupForm(page, `#review_form_${id}`, '');
   await expect(popup.getByRole('heading', { level: 2 })).toContainText('(Closed)');
 
   await page.goto(`/projects/${seed.project}/code_review/index`);
@@ -132,7 +133,7 @@ test('keeps the review when the delete confirmation is cancelled', async ({ page
   await expect(page.locator(`#review_${id} img`)).toBeVisible();
 });
 
-test('answers 404 for the show action of a deleted review', async ({ page }) => {
+test('answers 404 for the URL of a deleted review', async ({ page }) => {
   const id = await createAndOpenReview(page, 'E2E lifecycle deleted show');
   page.once('dialog', (dialog) => dialog.accept());
   await deleteReview(page, id);
@@ -171,7 +172,7 @@ test('shows a locking conflict to the second of two concurrent editors', async (
     const popup = tab.locator(`#show_review_${id}`);
     await popup.getByRole('link', { name: 'Update' }).click();
     await tab.fill(`#review_form_${id} #review_subject`, subject);
-    await applyPopupForm(tab, `#review_form_${id}`, 'update');
+    await applyPopupForm(tab, `#review_form_${id}`, '');
     if (subject.endsWith('first')) {
       await expect(popup).toContainText(subject);
     } else {
@@ -183,4 +184,19 @@ test('shows a locking conflict to the second of two concurrent editors', async (
   const popup = page.locator(`#show_review_${id}`);
   await expect(popup).toContainText('E2E conflict first');
   await expect(popup).not.toContainText('E2E conflict second');
+});
+
+test('keeps the diff usable after deleting a review opened from its link', async ({ page }) => {
+  await login(page);
+  const { id } = await createReview(page, 'E2E lifecycle delete from link');
+  await page.goto(reviewShowUrl(id));
+  await expect(page.locator(`#show_review_${id}`)).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await deleteReview(page, id);
+  // The page is loaded again without review_id, which no longer names a review.
+  await page.waitForURL((url) => !url.searchParams.has('review_id'));
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator(`#review_${id}`)).toHaveCount(0);
+  await expect(page.locator('img[id^="add_revew_img_"]').first()).toBeVisible();
 });

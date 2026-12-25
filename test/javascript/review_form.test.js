@@ -129,7 +129,7 @@ describe('review form', () => {
       render();
       document.getElementById('add_revew_img_1_0').click();
       document.body.insertAdjacentHTML('beforeend',
-        '<div data-cr-init="review-added" data-cr-review-id="9" data-cr-line="1" data-cr-file-count="0"></div>');
+        '<div data-cr-init="review-added" data-cr-review-id="9" data-cr-review-url="/code_reviews/9" data-cr-line="1" data-cr-file-count="0"></div>');
 
       crInitialize(document);
 
@@ -143,7 +143,7 @@ describe('review form', () => {
       render();
       document.getElementById('add_revew_img_1_0').click();
       document.body.insertAdjacentHTML('beforeend',
-        '<div data-cr-init="review-added" data-cr-review-id="9" data-cr-line="99" data-cr-file-count="0"></div>');
+        '<div data-cr-init="review-added" data-cr-review-id="9" data-cr-review-url="/code_reviews/9" data-cr-line="99" data-cr-file-count="0"></div>');
 
       expect(() => crInitialize(document)).toThrowError(/no line 99 in file 0/);
 

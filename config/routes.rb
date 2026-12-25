@@ -17,6 +17,11 @@
 
 RedmineApp::Application.routes.draw do
   # map.connect 'projects/:id/code_review/:action', :controller => 'code_review'
+  get "code_reviews/:id", to: "code_reviews#show"
+  patch "code_reviews/:id", to: "code_reviews#update"
+  delete "code_reviews/:id", to: "code_reviews#destroy"
+  post "code_reviews/:id/reply", to: "code_reviews#reply"
+  get "code_review_assignments/:id", to: "code_review_assignments#show"
   match "projects/:id/code_review/:action", controller: "code_review", via: [ :get, :post ]
   match "projects/:id/code_review_settings/:action", controller: "code_review_settings", via: [ :get, :post, :put, :patch ]
 end

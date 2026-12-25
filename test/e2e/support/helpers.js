@@ -12,6 +12,7 @@ const seed = require(path.join(workDir, 'seed.json'));
 for (const keys of [
   ['user', 'login'], ['user', 'password'], ['viewer', 'login'], ['viewer', 'password'],
   ['outsider', 'login'], ['outsider', 'password'],
+  ['other', 'login'], ['other', 'password'],
   ['project'], ['repository'], ['revision'], ['path'],
   ['privateProject'], ['settingsProject'], ['settingsRepository'],
   ['patchAttachment', 'id'], ['patchAttachment', 'filename'], ['patchIssue'],
@@ -38,13 +39,14 @@ function attachmentUrl() {
   return `/attachments/${seed.patchAttachment.id}`;
 }
 
-// URL of the plugin's show action for one review.
-function reviewShowUrl(id, project = seed.project) {
-  return `/projects/${project}/code_review/show?review_id=${id}`;
+// URL of one review. It names no project: the server takes it from the review.
+function reviewShowUrl(id) {
+  return `/code_reviews/${id}`;
 }
 
 // `who` is 'user' (reviewer with all review permissions), 'viewer' (view only) or
-// 'outsider' (not a member of the project).
+// 'outsider' (not a member of the project); 'other' has all review permissions, but in
+// the private project only.
 async function login(page, who = 'user') {
   const account = seed[who];
   await page.goto('/login');
@@ -110,6 +112,22 @@ async function openReview(page, id) {
   await expect(page.locator(`#show_review_${id}`)).toBeVisible();
 }
 
+// Asserts that the label and value of the issue attribute containing the given link start at
+// the same x position as those of the core "Status" attribute.
+async function expectAlignedWithStatus(page, linkSelector) {
+  const attribute = page.locator('div.issue.details div.attributes > div.attribute', {
+    has: page.locator(linkSelector),
+  });
+  const status = page.locator('div.issue.details .status.attribute');
+  for (const part of ['.label', '.value']) {
+    const expected = status.locator(part);
+    const actual = attribute.locator(part);
+    await expect(expected).toBeVisible();
+    await expect(actual).toBeVisible();
+    expect((await actual.boundingBox()).x, `left edge of ${part}`).toBeCloseTo((await expected.boundingBox()).x, 0);
+  }
+}
+
 // Commits one file under auto/ to the shared test repository and returns the new revision.
 // Restricting the path keeps src/hello.rb's history (and seed.json) unchanged.
 function commitFile(relativePath, content, message) {
@@ -164,8 +182,25 @@ async function firstTrackerId(page, project) {
   return match[1];
 }
 
+// The id of the ticket of review `id`, read from the link in its popup on the current diff page.
+async function reviewIssueId(page, id) {
+  await openReview(page, id);
+  const href = await page.locator(`#show_review_${id} h2 a`).getAttribute('href');
+  return href.match(/\/issues\/(\d+)/)[1];
+}
+
+// Saves the core edit form of an issue after `fill(page)` has changed it.
+async function editIssue(page, issueId, fill) {
+  await page.goto(`/issues/${issueId}/edit`);
+  await fill(page);
+  await page.locator('#issue-form input[name="commit"]').click();
+  await expect(page.locator('#flash_notice')).toBeVisible();
+}
+
 module.exports = {
+  editIssue,
+  reviewIssueId,
   seed, fileDiffUrl, changesetDiffUrl, attachmentUrl, reviewShowUrl, login,
   openReviewForm, applyReview, createReview, openReview, reviewIdFrom, commitFile, fetchChangesets,
-  resetCodeReviewSettings,
+  resetCodeReviewSettings, expectAlignedWithStatus,
 };

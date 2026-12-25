@@ -86,11 +86,6 @@ table.filecontent th.line-num img{
     background-repeat: no-repeat;
 }
 
-.icon-settings {
-    background-image: url(../../../images/changeset.png);
-    background-repeat: no-repeat;
-}
-
 
 li.code_review_summary {
     list-style-type: none;

@@ -16,11 +16,22 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class CodeReviewAssignment < ApplicationRecord
+  include CodeReviewTargetVisibility
+
   belongs_to :issue
   belongs_to :change
   belongs_to :changeset
   belongs_to :attachment
   validates :issue_id, presence: true
+
+  # Whether the user may view the ticket of the request.
+  def visible?(user = User.current)
+    issue_id.present? && issue.visible?(user)
+  end
+
+  def target_changeset
+    changeset || change&.changeset
+  end
 
   def is_closed?
     issue.closed?
@@ -39,6 +50,14 @@ class CodeReviewAssignment < ApplicationRecord
     @repository ||= change.changeset.repository if change
     @repository ||= changeset.repository if changeset
     @repository
+  end
+
+  # The project the review was requested in. Unlike the issue's project, it does
+  # not change when the issue moves.
+  def project
+    return repository.project if repository
+    return attachment.project if attachment
+    issue_creation_project
   end
 
   def repository_identifier
@@ -74,5 +93,21 @@ class CodeReviewAssignment < ApplicationRecord
 
   def diff_all
     path.blank?
+  end
+
+  private
+
+  # An assignment linked to neither a changeset nor an attachment was requested
+  # from the project its issue was created in: the old value of the first move,
+  # or the current project when no move is recorded. Redmine records none for a
+  # subtask moved with its parent, so such a subtask counts as never moved.
+  # Returns nil when that project was deleted, so that access is refused.
+  def issue_creation_project
+    first_move = JournalDetail.joins(:journal)
+                              .where(journals: { journalized_type: "Issue", journalized_id: issue_id },
+                                     property: "attr", prop_key: "project_id")
+                              .order(:id).first
+    return issue.project unless first_move
+    Project.find_by(id: first_move.old_value)
   end
 end

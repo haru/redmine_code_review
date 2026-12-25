@@ -78,7 +78,12 @@ Because these are monkey patches on core Redmine classes, changes here can affec
 
 ### Permissions and routes
 
-`init.rb` registers the `:code_review` project module with six permissions (`view_code_review`, `add_code_review`, `edit_code_review`, `delete_code_review`, `assign_code_review`, `code_review_setting`), each mapped to specific controller actions. `config/routes.rb` wires `projects/:id/code_review/:action` and `projects/:id/code_review_settings/:action` directly to `code_review#*` / `code_review_settings#*` — new controller actions need a matching permission entry in `init.rb` to be reachable, not just a route.
+`init.rb` registers the `:code_review` project module with six permissions (`view_code_review`, `add_code_review`, `edit_code_review`, `delete_code_review`, `assign_code_review`, `code_review_setting`), each mapped to specific controller actions. `config/routes.rb` has two kinds of routes (ADR 0007) — new controller actions need a matching permission entry in `init.rb` to be reachable, not just a route:
+
+- Features of a project: `projects/:id/code_review/:action` and `projects/:id/code_review_settings/:action` go to `code_review#*` / `code_review_settings#*`.
+- A single record: `code_reviews/:id` (and `/reply`) and `code_review_assignments/:id` go to `CodeReviewsController` / `CodeReviewAssignmentsController`, which take the project from the record and check permissions there. Link to reviews and assignments only through these; `code_review#show` is a redirect kept for former URLs.
+
+Permissions alone are not enough (ADR 0008): list and count reviews with `CodeReview.visible` / `visible?`, show paths, revisions and file names only when `target_visible?`, and pass any `change_id`, `changeset_id` or `attachment_id` from a request through `CodeReviewTarget.authorize!` before using it.
 
 ### Migrations
 
@@ -120,7 +125,7 @@ A separate Node sub-project; Minitest never picks up `*.spec.js`. Rationale: `do
 - Gotchas in the plugin's UI that the helpers work around: the pencil id is spelled `add_revew_img_`; after `goto` wait for `networkidle` (the `update_diff_view` request redraws icons); after opening the dialog wait until the form fields are editable (`toBeEditable`) before typing; a submit that fails validation answers 200 with "Subject cannot be blank" (the form is re-rendered, so check the response body, not the status). Rails' test environment renders no CSRF meta tag; `crLoad` then sends no token.
 - Server-side exceptions go to `log/test.log` (shared with Minitest), not to Playwright's output.
 - Specs import `test`/`expect` from `support/fixtures.js`, never from `@playwright/test`: an auto fixture fails any test whose page throws an uncaught JavaScript exception.
-- The 39 covered operations and the scenario for each are tracked in `docs/e2e-operation-coverage.md`; update it with every new scenario or `init.rb` action. Settings/auto-assign scenarios run on the separate `e2e-settings` project and reset its settings first.
+- The covered operations and the scenario for each are tracked in `docs/e2e-operation-coverage.md`; update it with every new scenario or `init.rb` action. Settings/auto-assign scenarios run on the separate `e2e-settings` project and reset its settings first.
 
 ## Project conventions
 

@@ -36,10 +36,11 @@ Redmine::Plugin.register :redmine_code_review do
   requires_redmine version_or_higher: "6.0.0"
 
   project_module :code_review do
-    permission :view_code_review, { code_review: [ :update_diff_view, :update_attachment_view, :update_revisions_view, :index, :show ] }, { read: true }
-    permission :add_code_review, { code_review: [ :new, :reply, :forward_to_revision, :preview ] }, require: :member
-    permission :edit_code_review, { code_review: [ :update ] }, require: :member
-    permission :delete_code_review, { code_review: [ :destroy ] }, require: :member
+    permission :view_code_review, { code_review: [ :update_diff_view, :update_attachment_view, :update_revisions_view, :index ],
+                                    code_reviews: [ :show ], code_review_assignments: [ :show ] }, { read: true }
+    permission :add_code_review, { code_review: [ :new, :forward_to_revision, :preview ], code_reviews: [ :reply ] }, require: :member
+    permission :edit_code_review, { code_reviews: [ :update ] }, require: :member
+    permission :delete_code_review, { code_reviews: [ :destroy ] }, require: :member
     permission :assign_code_review, { code_review: [ :assign ] }, require: :member
     permission :code_review_setting, { code_review_settings: [ :show, :update, :add_filter, :edit_filter, :sort ] }, require: :member
   end
@@ -58,7 +59,7 @@ Redmine::Plugin.register :redmine_code_review do
       return nil if review_id == 0
       review = CodeReview.find(review_id)
       return nil unless review
-      link_to(l(:label_review) + "#" + review.id.to_s, controller: "code_review", action: "show", id: review.project, review_id: review.id)
+      link_to(l(:label_review) + "#" + review.id.to_s, controller: "code_reviews", action: "show", id: review.id)
     end
   end
 end

@@ -20,10 +20,61 @@ require File.expand_path(File.dirname(__FILE__) + "/../test_helper")
 class CodeReviewAssignmentTest < ActiveSupport::TestCase
   fixtures :code_review_assignments, :issues, :issue_statuses,
     :projects, :trackers, :projects_trackers, :users, :members, :repositories,
-    :enumerations
+    :enumerations, :enabled_modules, :journals, :journal_details, :roles, :member_roles
+
+  include CodeReviewAccessHelpers
 
   def setup
     @assignment = CodeReviewAssignment.new
+  end
+
+  context "project" do
+    setup do
+      @issue = Issue.generate!(project: Project.find(1))
+      @assignment.issue = @issue
+    end
+
+    should "be the project of the change's repository" do
+      @assignment.change = create(:change)
+      move_issue(@issue, 2)
+      assert_equal @assignment.change.changeset.repository.project, @assignment.project
+    end
+
+    should "be the project of the changeset's repository" do
+      @assignment.changeset = create(:changeset)
+      move_issue(@issue, 2)
+      assert_equal @assignment.changeset.repository.project, @assignment.project
+    end
+
+    should "be the project of the attachment" do
+      @assignment.attachment = create(:attachment, container: Issue.generate!(project: Project.find(1)))
+      move_issue(@issue, 2)
+      assert_equal Project.find(1), @assignment.project
+    end
+
+    should "be the project the issue was created in when nothing else is linked" do
+      move_issue(@issue, 2)
+      move_issue(@issue, 3)
+      assert_equal Project.find(1), @assignment.project
+    end
+
+    should "be the project of the issue when it has never moved" do
+      assert_equal Project.find(1), @assignment.project
+    end
+
+    should "be nil when the project the issue was created in no longer exists" do
+      move_issue(@issue, 2)
+      JournalDetail.where(prop_key: "project_id").update_all(old_value: "999999")
+      assert_nil @assignment.project
+    end
+  end
+
+  def move_issue(issue, project_id)
+    issue = Issue.find(issue.id)
+    issue.init_journal(User.find(1))
+    issue.project = Project.find(project_id)
+    issue.save!
+    @assignment.issue = issue
   end
 
   context "is_closed?" do
@@ -98,6 +149,21 @@ class CodeReviewAssignmentTest < ActiveSupport::TestCase
       assignment = CodeReviewAssignment.create_with_changeset(changeset)
       assert_equal("aaa 5001 foo bbb", assignment.issue.description)
       assert_equal("123 5001 foo 456", assignment.issue.subject)
+    end
+  end
+
+  context "visible?" do
+    should "follow the visibility of the ticket" do
+      user = member_of(1)
+      issue = Issue.generate!(project: Project.find(1))
+      @assignment.issue = issue
+      assert @assignment.visible?(user)
+      issue.update_columns(is_private: true)
+      assert_not @assignment.visible?(user)
+    end
+
+    should "be false without a ticket" do
+      assert_not @assignment.visible?(User.find(1))
     end
   end
 end

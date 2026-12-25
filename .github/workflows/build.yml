@@ -41,11 +41,11 @@ jobs:
     runs-on: ubuntu-latest
     container: ruby:4.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: RuboCop
         run: ./build-scripts/rubocop.sh
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review
@@ -83,7 +83,7 @@ jobs:
             db: mysql
     services:
       mysql:
-        image: mysql:5.7
+        image: mysql:26.10
         options: --health-cmd "mysqladmin ping -h localhost" --health-interval 20s --health-timeout 10s --health-retries 10
         env:
           MYSQL_ROOT_PASSWORD: dbpassword
@@ -106,13 +106,17 @@ jobs:
         DB_HOST: ${{ matrix.db }}
         REDMINE_VER: ${{ matrix.redmine_version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      # ruby:3.1 is no longer rebuilt, and its CA bundle cannot verify keybase.io, where
+      # codecov-action fetches its GPG key.
+      - name: Update CA certificates
+        run: apt-get update && apt-get install -y --only-upgrade ca-certificates
       - name: Install
         id: install
         run: bash -x ./build-scripts/install.sh
       - name: Build
         run: bash -x ./build-scripts/build.sh
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           flags: ruby
@@ -120,10 +124,10 @@ jobs:
       # E2E runs even when the Ruby tests failed, so a Ruby regression cannot hide a
       # broken UI; it is skipped only when install failed (no Redmine to test).
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: test/e2e/package-lock.json
       - name: E2E
@@ -137,7 +141,7 @@ jobs:
         if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
         run: node build-scripts/e2e-summary.js e2e-results.json >> "$GITHUB_STEP_SUMMARY"
       - name: Upload E2E artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ failure() && steps.e2e.outcome == 'failure' }}
         with:
           name: e2e-ruby${{ matrix.ruby_version }}-${{ matrix.redmine_version }}-${{ matrix.db }}
@@ -151,7 +155,7 @@ jobs:
       - name: Clean
         run: bash -x ./build-scripts/cleanup.sh
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review
@@ -161,10 +165,10 @@ jobs:
   javascript:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - name: Install
         run: npm ci
@@ -187,14 +191,14 @@ jobs:
             echo "| Function coverage | $(jq '.total.functions.pct' coverage-js/coverage-summary.json) % |"
             echo "| Branch coverage | $(jq '.total.branches.pct' coverage-js/coverage-summary.json) % |"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         with:
           files: coverage-js/lcov.info
           flags: javascript
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review
@@ -204,17 +208,17 @@ jobs:
   lint-javascript:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - name: Install
         run: npm ci
       - name: Lint
         run: npm run lint
       - name: Slack Notification on Failure
-        uses: rtCamp/action-slack-notify@v2.0.2
+        uses: rtCamp/action-slack-notify@v2.4.1
         if: failure() && env.SLACK_WEBHOOK != ''
         env:
           SLACK_CHANNEL: plugin-code_review

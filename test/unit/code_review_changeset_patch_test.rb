@@ -21,9 +21,15 @@ class CodeReviewChangesetPatchTest < ActiveSupport::TestCase
     :changesets, :changes, :members, :member_roles, :roles, :issues, :issue_statuses,
     :enumerations, :issue_categories, :trackers, :projects, :projects_trackers,
     :code_review_project_settings, :attachments, :code_review_assignments,
-    :code_review_user_settings
+    :code_review_user_settings, :enabled_modules
+
+  include CodeReviewAccessHelpers
 
   include CodeReviewAutoAssignSettings
+
+  def setup
+    User.current = User.find(1)
+  end
 
   def test_review_count
     changeset = Changeset.find(100)
@@ -38,12 +44,6 @@ class CodeReviewChangesetPatchTest < ActiveSupport::TestCase
   def test_closed_review_count
     changeset = Changeset.find(100)
     assert_equal(0, changeset.closed_review_count)
-  end
-
-  def test_review_issues
-    changeset = Changeset.find(100)
-    reviews = changeset.review_issues
-    assert_equal(2, reviews.length)
   end
 
   def test_assignment_count
@@ -175,38 +175,6 @@ class CodeReviewChangesetPatchTest < ActiveSupport::TestCase
     end
   end
 
-  context "assignment_issues" do
-    should "returns empty array if changeset has no assignments." do
-      change = create(:change)
-      changeset = change.changeset
-      assert_not_nil(changeset.assignment_issues)
-    end
-
-    should "returns assignments if changeset has assignments." do
-      change = create(:change)
-      changeset = change.changeset
-
-      assert_not_nil change
-      change.code_review_assignments << create(:code_review_assignment, issue_id: 1)
-      change.code_review_assignments << create(:code_review_assignment, issue_id: 2)
-      change.save!
-
-      changeset = Changeset.find(changeset.id)
-      assert_not_nil(changeset.assignment_issues)
-      assert_equal(2, changeset.assignment_issues.length)
-
-      change = create(:change, changeset: changeset)
-
-      change.code_review_assignments << create(:code_review_assignment, issue_id: 3)
-      change.save!
-
-      changeset = Changeset.find(changeset.id)
-      assert_not_nil change
-      assert_not_nil(changeset.assignment_issues)
-      assert_equal(3, changeset.assignment_issues.length)
-    end
-  end
-
   context "after_save" do
     setup do
       project = Project.find(1)
@@ -246,6 +214,32 @@ class CodeReviewChangesetPatchTest < ActiveSupport::TestCase
       assert_equal(count + 1, CodeReviewAssignment.all.length)
       create(:change, path: "/aaa/bbb/ccc2.rb", changeset: @changeset)
       assert_equal(count + 1, CodeReviewAssignment.all.length)
+    end
+  end
+
+  context "for a user who may not view some of the tickets" do
+    setup do
+      User.current = member_of(1)
+      @change = create(:change)
+      @visible = Issue.generate!(project: Project.find(1))
+      @hidden = Issue.generate!(project: Project.find(1), is_private: true)
+      @closed_hidden = Issue.generate!(project: Project.find(1), is_private: true, status: IssueStatus.find(5))
+    end
+
+    should "count the reviews and assignments of visible tickets only" do
+      [ @visible, @hidden, @closed_hidden ].each do |issue|
+        create(:code_review, project: Project.find(1), change: @change, issue: issue)
+        create(:code_review_assignment, change_id: @change.id, issue: issue)
+        create(:code_review_assignment, changeset_id: @change.changeset_id, issue: issue)
+      end
+      changeset = Changeset.find(@change.changeset_id)
+      assert_equal 1, changeset.review_count
+      assert_equal 1, changeset.open_review_count
+      assert_equal 0, changeset.closed_review_count
+      assert_equal 2, changeset.assignment_count
+      assert_equal 2, changeset.open_assignment_count
+      assert_equal 2, changeset.open_assignments.length
+      assert_equal 0, changeset.closed_assignment_count
     end
   end
 end

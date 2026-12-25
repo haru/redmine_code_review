@@ -19,7 +19,9 @@ require File.expand_path(File.dirname(__FILE__) + "/../test_helper")
 class CodeReviewTest < ActiveSupport::TestCase
   fixtures :code_reviews, :projects, :users, :repositories, :changesets,
     :changes, :issues, :issue_statuses, :enumerations, :issue_categories,
-    :trackers, :projects_trackers, :attachments
+    :trackers, :projects_trackers, :attachments, :members, :member_roles, :roles, :enabled_modules
+
+  include CodeReviewAccessHelpers
 
   # Create new object.
   def test_create
@@ -132,5 +134,74 @@ class CodeReviewTest < ActiveSupport::TestCase
     code_review.change_id = 1
     code_review.updated_by_id = 1
     code_review
+  end
+
+  context "visibility" do
+    setup do
+      @user = member_of(1)
+      @review = create(:code_review, project: Project.find(1), issue: Issue.generate!(project: Project.find(1)))
+    end
+
+    should "follow the visibility of the ticket" do
+      assert @review.visible?(@user)
+      assert_includes CodeReview.visible(@user), @review
+      @review.issue.update_columns(is_private: true)
+      assert_not CodeReview.find(@review.id).visible?(@user)
+      assert_not_includes CodeReview.visible(@user), @review
+    end
+
+    should "follow the project the ticket moved to" do
+      Project.find(2).update!(is_public: false)
+      @review.issue.update_columns(project_id: 2)
+      assert_not CodeReview.find(@review.id).visible?(@user)
+      assert_not_includes CodeReview.visible(@user), @review
+    end
+
+    should "use the current user by default" do
+      User.current = @user
+      assert @review.visible?
+      assert_includes CodeReview.visible, @review
+    end
+
+    should "exclude a review without a ticket" do
+      @review.update_column(:issue_id, nil)
+      assert_not CodeReview.find(@review.id).visible?(User.find(1))
+      assert_not_includes CodeReview.visible(User.find(1)), @review
+    end
+  end
+
+  context "parent_id" do
+    setup do
+      User.current = member_of(1)
+      @parent = Issue.generate!(project: Project.find(1))
+      @review = CodeReview.new(issue: Issue.new(project: Project.find(1)))
+    end
+
+    should "accept a blank value as no parent" do
+      @review.parent_id = ""
+      assert_nil @review.parent_id
+    end
+
+    should "accept a visible issue, with or without a leading #" do
+      [ @parent.id.to_s, "##{@parent.id}" ].each do |value|
+        @review.parent_id = value
+        assert_equal @parent.id, @review.parent_id
+      end
+    end
+
+    should "treat an issue the user may not view like an unknown one" do
+      @parent.update_columns(is_private: true)
+      [ @parent.id.to_s, "999999" ].each do |value|
+        @review.parent_id = value
+        assert_equal value, @review.parent_id
+        assert_equal "0", @review.issue.parent_issue_id
+      end
+    end
+
+    should "forget a refused value when a valid one follows" do
+      @review.parent_id = "999999"
+      @review.parent_id = @parent.id.to_s
+      assert_equal @parent.id, @review.parent_id
+    end
   end
 end

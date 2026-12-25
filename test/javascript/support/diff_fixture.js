@@ -2,7 +2,6 @@
 // so each test only states the attributes it cares about.
 const DEFAULTS = {
   'add-review-url': '/code_review/new',
-  'show-review-url': '/code_review/show',
   'add-image': '<img src="/images/edit.png">',
   'show-image': '<img src="/images/review.png">',
   'show-closed-image': '<img src="/images/closed_review.png">',

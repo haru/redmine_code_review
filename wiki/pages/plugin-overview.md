@@ -1,8 +1,8 @@
 ---
 title: Plugin overview
 type: concept
-sources: [S001, S002, S003, S004, S005, S006, S007, S011, S013, S014, S015, S016, S017, S019, S020, S024, S025, S034, S035, S036, S043, S046]
-updated: 2026-11-23
+sources: [S001, S002, S003, S004, S005, S006, S007, S011, S013, S014, S015, S016, S017, S019, S020, S024, S025, S034, S035, S036, S043, S046, S053]
+updated: 2026-12-23
 ---
 
 # Plugin overview
@@ -18,7 +18,7 @@ The plugin adds collaborative code review to Redmine projects. Reviews cover rep
 - `CodeReviewIssueHooks` adds the review rows to the issue view and creates manual assignments, see [Manual assignment flow](./manual-assignment-flow.md) (S017).
 - `Attachment` is patched only with `has_many :code_reviews` and `has_many :code_review_assignments`, with no `dependent` option, unlike `Change`, `Changeset` and `Issue`, which use `dependent: :destroy` (S015, S011, S013, S014). Nothing in the patch removes the review or assignment rows when an attachment is deleted (S015).
 - Injects JS/CSS via the `view_layouts_base_html_head` and `view_layouts_base_body_bottom` hooks (S001). `CodeReviewApplicationHooks` is a `Redmine::Hook::ViewListener` that renders the partials `code_review/html_header` and `code_review/body_bottom` there, with no conditions in the listener itself (S016). The conditions are in the partials: the header includes its assets only for projects with the module enabled (S025), and the body partial has further checks, see [When and how the review UI loads](./review-ui-activation.md) (S024). It is the first patch loaded by `init.rb` (S005).
-- Routing is two wildcard `:action` routes under `projects/:id/`; see [Permissions](./permissions.md) (S019).
+- Routing: one review or assignment is addressed [by its id](./review-urls-by-id.md); features of a project use wildcard `:action` routes under `projects/:id/` (S053). See [Permissions](./permissions.md) (S019).
 - Registers the `{{review(id)}}` wiki macro for linking reviews from wiki pages (S001).
 - The browser UI loads review forms and icons by AJAX (`update_diff_view`, `update_attachment_view`) and the server answers with partials (S001).
 - `CodeReviewAssignment` (`issue_id`, `change_id`, `changeset_id`, `file_path`) assigns review tasks to users (S003); UI details are in [Review frontend](./review-frontend-javascript.md).

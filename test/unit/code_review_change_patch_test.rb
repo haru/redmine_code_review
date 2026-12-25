@@ -17,7 +17,13 @@
 require File.expand_path(File.dirname(__FILE__) + "/../test_helper")
 
 class CodeReviewChangePatchTest < ActiveSupport::TestCase
-  fixtures :code_reviews, :projects, :users, :repositories, :changesets, :changes, :issues, :issue_statuses, :enumerations, :issue_categories, :trackers
+  fixtures :code_reviews, :projects, :users, :repositories, :changesets, :changes, :issues, :issue_statuses, :enumerations, :issue_categories, :trackers, :enabled_modules, :members, :member_roles, :roles, :projects_trackers
+
+  include CodeReviewAccessHelpers
+
+  def setup
+    User.current = User.find(1)
+  end
 
   def test_review_count
     change = Change.find(2)
@@ -122,6 +128,39 @@ class CodeReviewChangePatchTest < ActiveSupport::TestCase
       change.code_review_assignments[2].issue.assigned_to_id = 1
       change.code_review_assignments[3].issue.assigned_to_id = 2
       assert_equal(2, change.open_assignments(1).length)
+    end
+  end
+
+  context "for a user who may not view some of the tickets" do
+    setup do
+      User.current = member_of(1)
+      @change = create(:change)
+      @visible = Issue.generate!(project: Project.find(1))
+      @hidden = Issue.generate!(project: Project.find(1), is_private: true)
+      @closed_hidden = Issue.generate!(project: Project.find(1), is_private: true, status: IssueStatus.find(5))
+    end
+
+    should "count and list the reviews of visible tickets only" do
+      [ @visible, @hidden, @closed_hidden ].each do |issue|
+        create(:code_review, project: Project.find(1), change: @change, issue: issue)
+      end
+      change = Change.find(@change.id)
+      assert_equal 1, change.review_count
+      assert_equal [ @visible.id ], change.open_reviews.map(&:issue_id)
+      assert_equal 1, change.open_review_count
+      assert_empty change.closed_reviews
+      assert_equal 0, change.closed_review_count
+    end
+
+    should "count and list the assignments of visible tickets only" do
+      [ @visible, @hidden, @closed_hidden ].each do |issue|
+        create(:code_review_assignment, change_id: @change.id, issue: issue)
+      end
+      change = Change.find(@change.id)
+      assert_equal 1, change.assignment_count
+      assert_equal [ @visible.id ], change.open_assignments.map(&:issue_id)
+      assert_equal 1, change.open_assignment_count
+      assert_equal 0, change.closed_assignment_count
     end
   end
 end
