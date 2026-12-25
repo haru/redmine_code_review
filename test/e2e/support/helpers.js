@@ -112,6 +112,22 @@ async function openReview(page, id) {
   await expect(page.locator(`#show_review_${id}`)).toBeVisible();
 }
 
+// Asserts that the label and value of the issue attribute containing the given link start at
+// the same x position as those of the core "Status" attribute.
+async function expectAlignedWithStatus(page, linkSelector) {
+  const attribute = page.locator('div.issue.details div.attributes > div.attribute', {
+    has: page.locator(linkSelector),
+  });
+  const status = page.locator('div.issue.details .status.attribute');
+  for (const part of ['.label', '.value']) {
+    const expected = status.locator(part);
+    const actual = attribute.locator(part);
+    await expect(expected).toBeVisible();
+    await expect(actual).toBeVisible();
+    expect((await actual.boundingBox()).x, `left edge of ${part}`).toBeCloseTo((await expected.boundingBox()).x, 0);
+  }
+}
+
 // Commits one file under auto/ to the shared test repository and returns the new revision.
 // Restricting the path keeps src/hello.rb's history (and seed.json) unchanged.
 function commitFile(relativePath, content, message) {
@@ -169,5 +185,5 @@ async function firstTrackerId(page, project) {
 module.exports = {
   seed, fileDiffUrl, changesetDiffUrl, attachmentUrl, reviewShowUrl, login,
   openReviewForm, applyReview, createReview, openReview, reviewIdFrom, commitFile, fetchChangesets,
-  resetCodeReviewSettings,
+  resetCodeReviewSettings, expectAlignedWithStatus,
 };

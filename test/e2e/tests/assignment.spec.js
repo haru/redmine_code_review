@@ -1,5 +1,5 @@
 const { test, expect } = require('../support/fixtures');
-const { seed, login } = require('../support/helpers');
+const { seed, login, expectAlignedWithStatus } = require('../support/helpers');
 
 // The first seeded commit: no spec creates a review on it, so its revisions-list status
 // shows assignments (reviews take precedence over assignments there).
@@ -46,12 +46,11 @@ test('shows the reviewed revision on the issue page after saving an assignment',
   const { id } = await createAssignment(page, 'issue page');
 
   await page.goto(`/issues/${id}`);
-  // Redmine 7 renders the hook output outside a table, so the plugin's <tr> markup is
-  // dropped by the browser; assert on the label and the revision link instead.
   const issue = page.locator('div.issue.details');
   await expect(issue).toContainText('Review assigned for');
   const link = issue.locator('a[href^="/code_review_assignments/"]');
   await expect(link).toHaveText(revision);
+  await expectAlignedWithStatus(page, 'a[href^="/code_review_assignments/"]');
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/repository/${seed.repository}/revisions/${revision}$`));
 });

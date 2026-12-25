@@ -1,8 +1,8 @@
 ---
 title: Manual assignment flow
 type: component
-sources: [S005, S008, S010, S017, S028, S030, S033, S052]
-updated: 2026-12-23
+sources: [S005, S008, S017, S028, S030, S033, S052]
+updated: 2026-12-25
 ---
 
 # Manual assignment flow
@@ -23,13 +23,6 @@ Two places render it. On diff, entry and attachment pages, the `show_assignments
 - Unlike the auto path, `file_path` and `action_type` are filled here (see [CodeReviewAssignment model](./code-review-assignment-model.md)).
 
 ## Issue page
-`CodeReviewIssueHooks` renders the `code_review/issues_show_details_bottom` partial on the issue view via `render_on :view_issues_show_details_bottom` (S017).
-
-### What the partial shows (S030)
-It adds up to two rows. Each needs `view_code_review` on the review's or assignment's own project, not the issue's (S030, S052). When the two differ, the label starts with `<project identifier>:` (S052). The partial does `extend CodeReviewHelper`, because the hook renders without the plugin's helpers (S052).
-- **Code review:** a link labelled `[repository:]path[@revision]:line N` (attachment review: `filename[@revision]:line N`) to `code_reviews/:id`.
-- **Assigned for review:** a link to `code_review_assignments/:id`, labelled with the path if it has one, else the revision, else the attachment filename.
-
-Because `path` is `file_path`, which `create_with_changeset` never fills but the manual hook does, auto-assigned issues show the revision and manually assigned ones a path (S030, S010, S017). The path labels show the stored path as it is, without URL decoding (S030).
+The saved assignment, and any code review, appear on the issue page: see [Review rows on the issue page](./issue-page-review-rows.md) (S030).
 
 Related: [Why reviews are addressed by id](./review-urls-by-id.md), [Controller actions](./code-review-controller-actions.md), [Plugin overview](./plugin-overview.md).

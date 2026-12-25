@@ -13,9 +13,9 @@ extend CodeReviewHelper
 %>
 
 <% if review && User.current.allowed_to?(:view_code_review, review.project) %>
-  <tr>
-    <td><b><%= l(:code_review) %>:</b></td>
-    <td colspan="3">
+  <div class="attribute">
+    <div class="label"><%= l(:code_review) %>:</div>
+    <div class="value">
       <%
       if review.attachment
         label = "#{review.attachment.filename}#{'@' + review.revision if review.revision}:line #{review.line}"
@@ -25,14 +25,14 @@ extend CodeReviewHelper
       -%>
       <%= link_to(code_review_link_label(review, issue, label),
         :controller => 'code_reviews', :action => 'show', :id => review.id) %>
-    </td>
-  </tr>
+    </div>
+  </div>
 <% end %>
 <% if assignment && User.current.allowed_to?(:view_code_review, assignment.project) %>
   <% repository_id = assignment.repository_identifier %>
-  <tr>
-    <td><b><%= l(:review_assigned_for) %>:</b></td>
-    <td colspan="3">
+  <div class="attribute">
+    <div class="label"><%= l(:review_assigned_for) %>:</div>
+    <div class="value">
       <%
       label = if assignment.path
         "#{repository_id + ':' if repository_id}#{assignment.path}#{'@' + assignment.revision if assignment.revision}"
@@ -45,8 +45,8 @@ extend CodeReviewHelper
       <%= l(:label_revision) + " " if !assignment.path && assignment.revision %>
       <%= link_to(code_review_link_label(assignment, issue, label),
         :controller => 'code_review_assignments', :action => 'show', :id => assignment.id) if label %>
-    </td>
-  </tr>
+    </div>
+  </div>
 
 <% end %>
 
