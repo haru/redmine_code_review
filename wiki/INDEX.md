@@ -24,6 +24,7 @@ page files, not here.
 - [Auto-assignment system](./pages/auto-assignment-system.md) — flow, settings YAML, assignee selection, templates
 - [CodeReviewAssignment model](./pages/code-review-assignment-model.md) — create_with_changeset, templates, gotchas
 - [Manual assignment flow](./pages/manual-assignment-flow.md) — `assign` action plus issue hooks that create the assignment
+- [Review rows on the issue page](./pages/issue-page-review-rows.md) — hook partial, labels, core attribute markup, testing gotchas
 - [Auto-assignment triggers](./pages/auto-assignment-triggers.md) — Change and Changeset hooks that call create_with_changeset
 - [Auto-assignment filters](./pages/auto-assignment-filters.md) — ordered regex filters, first match wins
 - [Review creation flow](./pages/code-review-creation-flow.md) — `new` action: form defaults, relations, watchers

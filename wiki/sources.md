@@ -14,14 +14,14 @@ Sources are immutable inputs — the wiki never edits them.
 | S007 | app/models/code_review.rb | file | 2026-11-21 | 2026-12-23 | code-review-issue-delegation.md |
 | S008 | app/controllers/code_review_controller.rb | file | 2026-11-21 | 2026-12-23 | code-review-creation-flow.md, code-review-controller-actions.md, code-review-issue-delegation.md |
 | S009 | lib/code_review_auto_assign_settings.rb | file | 2026-11-21 | 2026-11-21 | auto-assignment-filters.md, auto-assignment-system.md |
-| S010 | app/models/code_review_assignment.rb | file | 2026-11-21 | 2026-11-21 | code-review-assignment-model.md, auto-assignment-system.md |
+| S010 | app/models/code_review_assignment.rb | file | 2026-11-21 | 2026-11-21 | code-review-assignment-model.md, auto-assignment-system.md, issue-page-review-rows.md |
 | S011 | lib/code_review_change_patch.rb | file | 2026-11-21 | 2026-11-21 | auto-assignment-system.md, auto-assignment-filters.md, code-review-assignment-model.md, auto-assignment-triggers.md, review-statistics-helpers.md |
 | S012 | app/controllers/code_review_settings_controller.rb | file | 2026-11-21 | 2026-11-21 | project-settings.md, auto-assignment-filters.md, permissions.md |
 | S013 | lib/code_review_changeset_patch.rb | file | 2026-11-21 | 2026-11-21 | auto-assignment-triggers.md, review-statistics-helpers.md, auto-assignment-system.md, auto-assignment-filters.md, plugin-overview.md |
 | S014 | lib/code_review_issue_patch.rb | file | 2026-11-21 | 2026-11-21 | code-review-issue-delegation.md, plugin-overview.md |
 | S015 | lib/code_review_attachment_patch.rb | file | 2026-11-21 | 2026-11-21 | plugin-overview.md |
 | S016 | lib/code_review_application_hooks.rb | file | 2026-11-21 | 2026-11-21 | plugin-overview.md, review-frontend-javascript.md |
-| S017 | lib/code_review_issue_hooks.rb | file | 2026-11-21 | 2026-11-21 | manual-assignment-flow.md, code-review-controller-actions.md, code-review-assignment-model.md, plugin-overview.md |
+| S017 | lib/code_review_issue_hooks.rb | file | 2026-11-21 | 2026-11-21 | manual-assignment-flow.md, code-review-controller-actions.md, code-review-assignment-model.md, plugin-overview.md, issue-page-review-rows.md |
 | S018 | lib/code_review_projects_helper_patch.rb | file | 2026-11-21 | 2026-11-21 | permissions.md, project-settings.md |
 | S019 | config/routes.rb | file | 2026-11-21 | 2026-12-23 | permissions.md, plugin-overview.md |
 | S020 | db/migrate (22 migration files) | directory | 2026-11-21 | 2026-11-21 | database-schema.md, plugin-overview.md, code-review-issue-delegation.md |
@@ -34,7 +34,7 @@ Sources are immutable inputs — the wiki never edits them.
 | S027 | app/views/code_review/_change_entry_norevision_view.html.erb | file | 2026-11-21 | 2026-12-23 | review-entry-add-review-link.md, review-javascript-internals.md, code-review-controller-actions.md |
 | S028 | app/views/code_review/_change_revision_view.html.erb | file | 2026-11-21 | 2026-11-23 | review-revision-page-view.md, review-javascript-internals.md, code-review-controller-actions.md |
 | S029 | app/views/code_reviews/_show.html.erb (moved from app/views/code_review/) | file | 2026-11-21 | 2026-12-23 | review-popup-view.md, review-javascript-internals.md, code-review-controller-actions.md |
-| S030 | app/views/code_review/_issues_show_details_bottom.html.erb | file | 2026-11-21 | 2026-12-23 | manual-assignment-flow.md |
+| S030 | app/views/code_review/_issues_show_details_bottom.html.erb | file | 2026-11-21 | 2026-12-25 | manual-assignment-flow.md, issue-page-review-rows.md |
 | S031 | app/views/code_review/index.html.erb | file | 2026-11-21 | 2026-12-23 | review-index-page.md, code-review-controller-actions.md, install-and-enable-plugin.md |
 | S032 | app/views/code_review/_change_attachement_view.html.erb | file | 2026-11-21 | 2026-11-23 | review-attachment-page-view.md, review-ui-activation.md, review-javascript-internals.md |
 | S033 | app/helpers/code_review_helper.rb | file | 2026-11-21 | 2026-12-23 | manual-assignment-flow.md, update-diff-view-partial.md |
@@ -56,8 +56,10 @@ Sources are immutable inputs — the wiki never edits them.
 | S049 | specs/008-e2e-ci/plan.md | feature-artifact | 2026-11-23 | 2026-11-23 | run-e2e-in-ci.md, e2e-playwright-adoption.md |
 | S050 | docs/adr/0006-run-e2e-tests-in-ci.md (with .github/workflows/build.yml, build-scripts/e2e.sh, test/e2e/README.md as revised after review) | file | 2026-11-23 | 2026-11-23 | run-e2e-in-ci.md, e2e-isolated-environment.md, vitest-javascript-unit-tests.md |
 | S051 | build-scripts/e2e-summary.js | file | 2026-11-23 | 2026-11-23 | run-e2e-in-ci.md |
-| S052 | specs/009-project-independent-review-url/research.md | feature-artifact | 2026-12-23 | 2026-12-23 | review-urls-by-id.md, permissions.md, code-review-controller-actions.md, review-popup-view.md, code-review-assignment-model.md, manual-assignment-flow.md, update-diff-view-partial.md, review-view-data-attributes.md, review-javascript-internals.md, replace-jquery-with-plain-javascript.md |
+| S052 | specs/009-project-independent-review-url/research.md | feature-artifact | 2026-12-23 | 2026-12-23 | review-urls-by-id.md, permissions.md, code-review-controller-actions.md, review-popup-view.md, code-review-assignment-model.md, manual-assignment-flow.md, update-diff-view-partial.md, review-view-data-attributes.md, review-javascript-internals.md, replace-jquery-with-plain-javascript.md, issue-page-review-rows.md |
 | S053 | specs/009-project-independent-review-url/plan.md | feature-artifact | 2026-12-23 | 2026-12-23 | review-urls-by-id.md, permissions.md, code-review-controller-actions.md, review-popup-view.md, plugin-overview.md, review-index-page.md, review-revision-page-view.md |
 | S054 | test/e2e/support/seed.rb | file | 2026-12-23 | 2026-12-23 | run-e2e-tests.md |
 | S055 | app/controllers/code_reviews_controller.rb | file | 2026-12-23 | 2026-12-23 | review-urls-by-id.md, review-popup-view.md, code-review-issue-delegation.md |
 | S056 | app/models/code_review_assignment.rb | file | 2026-12-23 | 2026-12-23 | review-urls-by-id.md |
+| S057 | specs/011-remove-obsolete-table-markup/research.md | feature-artifact | 2026-12-25 | 2026-12-25 | issue-page-review-rows.md |
+| S058 | specs/011-remove-obsolete-table-markup/plan.md | feature-artifact | 2026-12-25 | 2026-12-25 | issue-page-review-rows.md |
