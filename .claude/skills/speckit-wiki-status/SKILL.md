@@ -1,14 +1,17 @@
 ---
 name: speckit-wiki-status
-description: 'Compact wiki snapshot: counts, freshness, open lint issues, and one recommended next action'
+description: 'Compact wiki snapshot: counts, freshness, open lint issues, and one
+  recommended next action'
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: formin
-  source: wiki:commands/speckit.wiki.status.md
+  source: extension:wiki
   version: 1.0.0
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Wiki Status Skill
 
 # Wiki Status
 

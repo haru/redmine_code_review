@@ -1,14 +1,17 @@
 ---
 name: speckit-wiki-lint
-description: 'Health-check the wiki: contradictions, orphan pages, stale claims, broken links, index drift'
+description: 'Health-check the wiki: contradictions, orphan pages, stale claims, broken
+  links, index drift'
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: formin
-  source: wiki:commands/speckit.wiki.lint.md
+  source: extension:wiki
   version: 1.0.0
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Wiki Lint Skill
 
 # Lint the Wiki
 

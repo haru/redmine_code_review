@@ -1,14 +1,17 @@
 ---
 name: speckit-wiki-query
-description: Answer a question from the wiki with page and source citations; flag coverage gaps
+description: Answer a question from the wiki with page and source citations; flag
+  coverage gaps
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: formin
-  source: wiki:commands/speckit.wiki.query.md
+  source: extension:wiki
   version: 1.0.0
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Wiki Query Skill
 
 # Query the Wiki
 

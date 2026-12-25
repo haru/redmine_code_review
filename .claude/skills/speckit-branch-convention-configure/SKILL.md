@@ -4,11 +4,13 @@ description: Set up branch and folder naming rules for the current project
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: Quratulain-bilal
-  source: branch-convention:commands/speckit.branch-convention.configure.md
+  source: extension:branch-convention
   version: 1.0.0
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Branch Convention Configure Skill
 
 # Configure Branch Convention
 

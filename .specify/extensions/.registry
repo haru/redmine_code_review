@@ -18,7 +18,15 @@
           "speckit.review.simplify"
         ]
       },
-      "registered_skills": [],
+      "registered_skills": [
+        "speckit-review-run",
+        "speckit-review-code",
+        "speckit-review-comments",
+        "speckit-review-tests",
+        "speckit-review-errors",
+        "speckit-review-types",
+        "speckit-review-simplify"
+      ],
       "installed_at": "2026-11-21T14:27:51.123228+00:00"
     },
     "wiki": {
@@ -36,7 +44,13 @@
           "speckit.wiki.status"
         ]
       },
-      "registered_skills": [],
+      "registered_skills": [
+        "speckit-wiki-init",
+        "speckit-wiki-ingest",
+        "speckit-wiki-query",
+        "speckit-wiki-lint",
+        "speckit-wiki-status"
+      ],
       "installed_at": "2026-11-21T23:19:50.231927+00:00"
     },
     "branch-convention": {
@@ -52,7 +66,11 @@
           "speckit.branch-convention.rename"
         ]
       },
-      "registered_skills": [],
+      "registered_skills": [
+        "speckit-branch-convention-configure",
+        "speckit-branch-convention-validate",
+        "speckit-branch-convention-rename"
+      ],
       "installed_at": "2026-11-22T12:46:40.698392+00:00"
     },
     "git": {
@@ -70,7 +88,13 @@
           "speckit.git.commit"
         ]
       },
-      "registered_skills": [],
+      "registered_skills": [
+        "speckit-git-feature",
+        "speckit-git-validate",
+        "speckit-git-remote",
+        "speckit-git-initialize",
+        "speckit-git-commit"
+      ],
       "installed_at": "2026-11-22T23:13:25.379287+00:00"
     }
   }

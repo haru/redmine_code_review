@@ -4,11 +4,13 @@ description: Auto-commit changes after a Spec Kit command completes
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: spec-kit-core
-  source: git:commands/speckit.git.commit.md
+  source: extension:git
   version: 1.0.8
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Git Commit Skill
 
 # Auto-Commit Changes
 

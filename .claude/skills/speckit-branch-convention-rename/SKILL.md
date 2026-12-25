@@ -1,14 +1,17 @@
 ---
 name: speckit-branch-convention-rename
-description: Rename non-compliant branches and spec folders to match the configured convention
+description: Rename non-compliant branches and spec folders to match the configured
+  convention
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: Quratulain-bilal
-  source: branch-convention:commands/speckit.branch-convention.rename.md
+  source: extension:branch-convention
   version: 1.0.0
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Branch Convention Rename Skill
 
 # Rename to Convention
 

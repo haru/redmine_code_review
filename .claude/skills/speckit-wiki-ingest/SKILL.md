@@ -1,14 +1,17 @@
 ---
 name: speckit-wiki-ingest
-description: Ingest a source (feature artifacts, file, or URL) and update the related wiki pages with citations
+description: Ingest a source (feature artifacts, file, or URL) and update the related
+  wiki pages with citations
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: formin
-  source: wiki:commands/speckit.wiki.ingest.md
+  source: extension:wiki
   version: 1.0.0
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Wiki Ingest Skill
 
 # Ingest a Source into the Wiki
 

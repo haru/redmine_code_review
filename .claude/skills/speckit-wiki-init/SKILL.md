@@ -1,14 +1,17 @@
 ---
 name: speckit-wiki-init
-description: Create the project wiki skeleton (schema, index, source registry) — the three-layer LLM Wiki structure
+description: Create the project wiki skeleton (schema, index, source registry) — the
+  three-layer LLM Wiki structure
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: formin
-  source: wiki:commands/speckit.wiki.init.md
+  source: extension:wiki
   version: 1.0.0
 user-invocable: true
 disable-model-invocation: false
 ---
+
+# Wiki Init Skill
 
 # Initialize LLM Wiki
 
