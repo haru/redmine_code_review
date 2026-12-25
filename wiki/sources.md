@@ -21,7 +21,7 @@ Sources are immutable inputs — the wiki never edits them.
 | S014 | lib/code_review_issue_patch.rb | file | 2026-11-21 | 2026-11-21 | code-review-issue-delegation.md, plugin-overview.md |
 | S015 | lib/code_review_attachment_patch.rb | file | 2026-11-21 | 2026-11-21 | plugin-overview.md |
 | S016 | lib/code_review_application_hooks.rb | file | 2026-11-21 | 2026-11-21 | plugin-overview.md, review-frontend-javascript.md |
-| S017 | lib/code_review_issue_hooks.rb | file | 2026-11-21 | 2026-11-21 | manual-assignment-flow.md, code-review-controller-actions.md, code-review-assignment-model.md, plugin-overview.md, issue-page-review-rows.md |
+| S017 | lib/code_review_issue_hooks.rb | file | 2026-11-21 | 2026-12-25 | manual-assignment-flow.md, code-review-controller-actions.md, code-review-assignment-model.md, plugin-overview.md, issue-page-review-rows.md |
 | S018 | lib/code_review_projects_helper_patch.rb | file | 2026-11-21 | 2026-11-21 | permissions.md, project-settings.md |
 | S019 | config/routes.rb | file | 2026-11-21 | 2026-12-23 | permissions.md, plugin-overview.md |
 | S020 | db/migrate (22 migration files) | directory | 2026-11-21 | 2026-11-21 | database-schema.md, plugin-overview.md, code-review-issue-delegation.md |
@@ -65,4 +65,4 @@ Sources are immutable inputs — the wiki never edits them.
 | S058 | specs/011-remove-obsolete-table-markup/plan.md | feature-artifact | 2026-12-25 | 2026-12-25 | issue-page-review-rows.md |
 | S059 | specs/012-check-review-visibility/research.md | feature-artifact | 2026-12-25 | 2026-12-25 | review-visibility.md, review-urls-by-id.md, review-popup-view.md, review-index-page.md, review-revision-page-view.md, manual-assignment-flow.md, code-review-creation-flow.md, review-statistics-helpers.md, code-review-issue-delegation.md |
 | S060 | specs/012-check-review-visibility/plan.md | feature-artifact | 2026-12-25 | 2026-12-25 | review-visibility.md, permissions.md, code-review-controller-actions.md, update-diff-view-partial.md |
-| S061 | docs/adr/0008-limit-reviews-to-visible-issues.md | file | 2026-12-25 | 2026-12-25 | review-visibility.md, review-urls-by-id.md, permissions.md, code-review-controller-actions.md, review-index-page.md, review-statistics-helpers.md, update-diff-view-partial.md, review-revision-page-view.md, code-review-creation-flow.md, code-review-issue-delegation.md |
+| S061 | docs/adr/0008-limit-reviews-to-visible-issues.md | file | 2026-12-25 | 2026-12-25 | review-visibility.md, review-urls-by-id.md, permissions.md, code-review-controller-actions.md, review-index-page.md, review-statistics-helpers.md, update-diff-view-partial.md, review-revision-page-view.md, code-review-creation-flow.md, code-review-issue-delegation.md, manual-assignment-flow.md, review-popup-view.md |
