@@ -74,6 +74,7 @@ class IssuesControllerTest < ActionController::TestCase
     project = Project.find(1)
     issue = Issue.generate!(project: project)
     get :show, params: { id: issue.id }
+    assert_select "div.attributes > div.attribute", 0
 
     assignment = create(:code_review_assignment, issue: issue, rev: "aaa", file_path: nil, change_id: 1)
     get :show, params: { id: assignment.issue.id }
@@ -98,6 +99,29 @@ class IssuesControllerTest < ActionController::TestCase
 
     # TODO: 0.9.xのサポート終了時に以下を有効にする。
     # assert_response :SUCESS
+  end
+
+  context "review rows of an issue with both a review and an assignment" do
+    should "be rendered as separate attributes like the core ones" do
+      @request.session[:user_id] = 1
+      project = Project.find(1)
+      issue = Issue.generate!(project: project)
+      review = create(:code_review, project: project, issue: issue)
+      assignment = create(:code_review_assignment, issue: issue, rev: "aaa", file_path: "/aaa/bbb")
+
+      get :show, params: { id: issue.id }
+
+      assert_response :success
+      { "/code_reviews/#{review.id}" => I18n.t(:code_review),
+        "/code_review_assignments/#{assignment.id}" => I18n.t(:review_assigned_for) }.each do |path, name|
+        assert_select "div.attributes > div.attribute:has(> div.value a[href=?])", path, 1 do
+          assert_select "> div.label", text: "#{name}:", count: 1
+          assert_select "> div.value", 1
+        end
+      end
+      # Direct children only: core renders the "% Done" progress bar as a table.
+      assert_select "div.attributes > tr", 0
+    end
   end
 
   context "links of a review issue" do
@@ -151,6 +175,7 @@ class IssuesControllerTest < ActionController::TestCase
         get :show, params: { id: target.issue.id }
         assert_response :success
         assert_select "a[href^=?]", "/code_review", 0
+        assert_select "div.attributes > div.attribute", 0
         assert_not_includes response.body, "secret/path.rb"
         assert_not_includes response.body, "4711"
       end

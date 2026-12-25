@@ -1,5 +1,5 @@
 const { test, expect } = require('../support/fixtures');
-const { seed, login, createReview, openReview } = require('../support/helpers');
+const { seed, login, createReview, openReview, expectAlignedWithStatus } = require('../support/helpers');
 
 // Creates a review and returns { id, issueId } read from its popup heading.
 async function createReviewWithIssue(page, subject) {
@@ -17,6 +17,7 @@ test('links the issue page of a review to its diff, where the review popup opens
   await page.goto(`/issues/${issueId}`);
   const link = page.locator('div.issue.details').getByRole('link', { name: new RegExp(`${seed.path}.*line`) });
   await expect(link).toBeVisible();
+  await expectAlignedWithStatus(page, `a[href="/code_reviews/${id}"]`);
   await link.click();
 
   await expect(page).toHaveURL(new RegExp(`review_id=${id}`));
