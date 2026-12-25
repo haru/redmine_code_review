@@ -23,6 +23,8 @@ class CodeReviewsControllerTest < ActionController::TestCase
     :enabled_modules, :code_review_project_settings, :attachments, :workflows,
     :code_review_user_settings
 
+  include CodeReviewAccessHelpers
+
   def setup
     [ 1, 2 ].each { |id| Project.find(id).enable_module!(:code_review) }
     Role.find_each { |role| role.add_permission!(:view_code_review) }
@@ -304,10 +306,26 @@ class CodeReviewsControllerTest < ActionController::TestCase
         end
       end
 
-      should "allow a user who may view the review project only" do
-        sign_in_with(1, %i[view_code_review])
+      should "refuse a user who has permissions in the review project only" do
+        sign_in_with(1, ALL_PERMISSIONS)
+        assert_no_changes -> { snapshot } do
+          get :show, params: { id: @review.id }
+          assert_refused
+          patch :update, params: change_params
+          assert_refused
+          post :reply, params: change_params
+          assert_refused
+          delete :destroy, params: { id: @review.id }
+          assert_refused
+        end
+      end
+
+      should "allow a user who may also view the moved ticket" do
+        user = member_of(1, permissions: %i[view_code_review])
+        User.add_to_project(user, Project.find(2), Role.generate!(permissions: %i[view_issues]))
+        @request.session[:user_id] = user.id
         get :show, params: { id: @review.id }
-        assert_response :redirect
+        assert_redirect_path "/projects/ecookbook/repository/#{@repository.identifier_param}/revisions/5/diff/secret/path.rb"
       end
     end
 
@@ -332,7 +350,7 @@ class CodeReviewsControllerTest < ActionController::TestCase
     end
 
     should "refuse when the review project is archived" do
-      sign_in_with(1, %i[view_code_review])
+      sign_in_with(1, %i[view_issues view_code_review])
       @project.update_column(:status, Project::STATUS_ARCHIVED)
       get :show, params: { id: @review.id }
       assert_refused
@@ -345,7 +363,7 @@ class CodeReviewsControllerTest < ActionController::TestCase
     end
 
     should "still show the review of a closed project" do
-      sign_in_with(1, %i[view_code_review])
+      sign_in_with(1, %i[view_issues view_code_review])
       @project.close
       get :show, params: { id: @review.id }, xhr: true
       assert_response :success
@@ -362,6 +380,68 @@ class CodeReviewsControllerTest < ActionController::TestCase
       @request.session[:user_id] = nil
       get :show, params: { id: @review.id }, xhr: true
       assert_response :unauthorized
+    end
+  end
+
+  context "ticket visibility" do
+    setup do
+      @project.update!(is_public: false)
+      @review = create_review(rev: "5", file_path: "/secret/path.rb", subject: "Secret subject")
+    end
+
+    should "refuse everything on a private ticket the user may not view" do
+      @review.issue.update_columns(is_private: true)
+      sign_in_with(1, ALL_PERMISSIONS)
+      assert_no_changes -> { snapshot } do
+        get :show, params: { id: @review.id }
+        assert_refused
+        get :show, params: { id: @review.id }, xhr: true
+        assert_refused
+        patch :update, params: change_params
+        assert_refused
+        post :reply, params: change_params
+        assert_refused
+        delete :destroy, params: { id: @review.id }
+        assert_refused
+      end
+    end
+
+    should "not require the core permissions to edit or delete issues" do
+      sign_in_with(1, ALL_PERMISSIONS)
+      patch :update, params: change_params
+      assert_response :success
+      assert_nil assigns(:error)
+      post :reply, params: { id: @review.id, reply: { comment: "ok" },
+                             issue: { lock_version: @review.issue.reload.lock_version } }
+      assert_response :success
+      assert_nil assigns(:error)
+      assert_difference "CodeReview.count", -1 do
+        delete :destroy, params: { id: @review.id }
+      end
+    end
+
+    context "with a private note" do
+      setup do
+        @public = add_note("Public reply", private_notes: false)
+        @private = add_note("Private reply", private_notes: true)
+      end
+
+      should "hide its text, author and time from a user who may not view private notes" do
+        sign_in_with(1, ALL_PERMISSIONS)
+        get :show, params: { id: @review.id }, xhr: true
+        assert_response :success
+        assert_includes response.body, "Public reply"
+        assert_not_includes response.body, "Private reply"
+        assert_not_includes response.body, @private.user.name
+        assert_select "p.author", 2 # the review and the public reply
+      end
+
+      should "show every reply to a user who may view private notes" do
+        sign_in_with(1, ALL_PERMISSIONS + %i[view_private_notes])
+        get :show, params: { id: @review.id }, xhr: true
+        assert_includes response.body, "Public reply"
+        assert_includes response.body, "Private reply"
+      end
     end
   end
 
@@ -400,6 +480,11 @@ class CodeReviewsControllerTest < ActionController::TestCase
     [ "Secret subject", "/secret/path.rb" ].each { |text| assert_not_includes response.body, text }
     # The page header lists the projects of the signed-in user, so only the content is checked.
     assert_not_includes Nokogiri::HTML(response.body).css("#content").to_html, "ecookbook"
+  end
+
+  def add_note(text, private_notes:)
+    author = User.generate!(firstname: text.split.first, lastname: "Author")
+    Journal.create!(journalized: @review.issue, user: author, notes: text, private_notes: private_notes)
   end
 
   def create_review(attributes = {})

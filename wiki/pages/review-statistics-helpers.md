@@ -1,8 +1,8 @@
 ---
 title: Review statistics helpers
 type: reference
-sources: [S011, S013]
-updated: 2026-11-21
+sources: [S011, S013, S059]
+updated: 2026-12-25
 ---
 
 # Review statistics helpers
@@ -10,7 +10,7 @@ updated: 2026-11-21
 `Change` (S011) and `Changeset` (S013) get count and percentage helpers for reviews and assignments, used by the UI.
 
 ## `Change` (S011)
-`review_count`, `open_review_count`, `closed_review_count`, `open_reviews`, `closed_reviews`, `assignment_count`, `open_assignment_count`, `open_assignments(user_id = nil)`, `closed_assignment_count`. Reviews count only records with an `issue_id`. Open or closed comes from `is_closed?`.
+`review_count`, `open_review_count`, `closed_review_count`, `open_reviews`, `closed_reviews`, `assignment_count`, `open_assignment_count`, `open_assignments(user_id = nil)`, `closed_assignment_count`. Reviews and assignments count only those whose issue the current user may view (`visible_reviews`, `visible_assignments`), so results differ between users (S059; see [Who may see a review](./review-visibility.md)). Open or closed comes from `is_closed?`.
 
 ## `Changeset` (S013)
 - Review and assignment counts are sums over `filechanges`. Assignment counts also include the changeset's own assignments. `closed_*_count` is total minus open.

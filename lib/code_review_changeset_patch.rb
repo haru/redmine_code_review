@@ -96,9 +96,14 @@ module ChangesetInstanceMethodsCodeReview
   # for assignment issues
   #
 
+  # The assignments tied to the changeset itself whose ticket the current user may view.
+  def visible_assignments
+    code_review_assignments.select(&:visible?)
+  end
+
   def assignment_count
     # return @assignment_count if @assignment_count
-    @assignment_count = code_review_assignments.length
+    @assignment_count = visible_assignments.length
     filechanges.each { |change|
       @assignment_count += change.assignment_count
     }
@@ -107,9 +112,7 @@ module ChangesetInstanceMethodsCodeReview
 
   def open_assignment_count
     return @open_assignment_count if @open_assignment_count
-    @open_assignment_count = code_review_assignments.select { |assignment|
-      !assignment.is_closed?
-    }.length
+    @open_assignment_count = visible_assignments.reject(&:is_closed?).length
     filechanges.each { |change|
       @open_assignment_count += change.open_assignment_count
     }
@@ -127,13 +130,9 @@ module ChangesetInstanceMethodsCodeReview
 
   def open_assignments
     return @open_assignments if @open_assignments
-    @open_assignments = code_review_assignments.select { |assignment|
-      !assignment.is_closed?
-    }
+    @open_assignments = visible_assignments.reject(&:is_closed?)
     filechanges.each { |change|
-      @open_assignments = @open_assignments + change.code_review_assignments.select { |assignment|
-        !assignment.is_closed?
-      }
+      @open_assignments = @open_assignments + change.open_assignments
     }
     @open_assignments
   end

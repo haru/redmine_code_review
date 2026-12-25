@@ -33,12 +33,12 @@
   <%
   change_id = ''
   change_id = @change.id if @change
-  assignments = @change.code_review_assignments if @change
+  assignments = @change.visible_assignments if @change
   attachment_id = @attachment.id if @attachment
   # Without a change the assignment is tied to the changeset, so that its source
   # project stays known after the issue moves. Never both: they are counted apart.
   changeset_id = @changeset.id if @changeset && !@change
-  assignments = @attachment.code_review_assignments if @attachment
+  assignments = @attachment.code_review_assignments.select(&:visible?) if @attachment
   -%>
 
   <%- if User.current.allowed_to?(:assign_code_review, @project) -%>

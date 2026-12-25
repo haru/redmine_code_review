@@ -41,6 +41,13 @@ class CodeReviewIssueHooks < Redmine::Hook::ViewListener
     o
   end
 
+  # Refuses the request before the ticket is saved. The targets may belong to
+  # another project than the ticket: its project can be changed in the form.
+  def controller_issues_new_before_save(context = {})
+    code = context[:request]&.parameters&.[](:code)
+    CodeReviewTarget.authorize!(code) if code
+  end
+
   def controller_issues_new_after_save(context = {}) # rubocop:disable Metrics/AbcSize -- legacy method, refactor separately
     if context[:request] && context[:project] && context[:issue]
       request = context[:request]

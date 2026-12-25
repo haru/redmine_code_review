@@ -1,13 +1,13 @@
 ---
 title: Why reviews are addressed by id, without a project
 type: decision
-sources: [S052, S053, S055, S056]
-updated: 2026-12-23
+sources: [S052, S053, S055, S056, S059]
+updated: 2026-12-25
 ---
 
 # Why reviews are addressed by id, without a project
 
-A review is `/code_reviews/:id` and a review assignment is `/code_review_assignments/:id`. The project comes from the record, not from the URL, and permissions are checked there. So links still open the right code after the issue moves, and a permission held in one project no longer works on another's review (S053).
+A review is `/code_reviews/:id` and a review assignment is `/code_review_assignments/:id`. The project comes from the record, not from the URL, and permissions are checked there. So links still open the right code after the issue moves, and a permission held in one project no longer works on another's review (S053). The user must also be able to view the issue, so after a move the review project's permissions alone are no longer enough: see [Who may see a review](./review-visibility.md) (S059).
 
 ## Decisions and rejected alternatives (S052)
 - **URL form:** like core's `/issues/:id`. Rejected: `/code_review/show?review_id=N`, which keeps two id spaces told apart by parameters, and `/issues/:id/code_review`, which does not identify a review by its own id.
@@ -24,7 +24,7 @@ Assignments linked to neither a change, a changeset nor an attachment arise in n
 - An older unlinked assignment made for a repository other than the main one opens the main repository.
 - One made after picking another project on the new-issue form treats that project as the source.
 - A review whose change is gone and that records no repository answers 404, also after a repository was deleted and registered again.
-- When the issue holding a reviewed attachment moves, the attachment follows it but the review keeps its project. A user with review permissions only in the destination project sees the icon on the attachment page and gets 403 in the popup. Accepted, because permissions are checked in the review's project (S055).
+- When the issue holding a reviewed attachment moves, the attachment follows it but the review keeps its project. A user with review permissions only in the destination project gets 403 in the popup, because permissions are checked in the review's project (S055).
 - A subtask moved along with its parent gets no `project_id` journal entry, so an older unlinked assignment on it counts as never moved: permission is checked in, and its main repository opened from, the new project (S056).
 - `ReviewMailer` still builds the former URL; nothing calls it, so it was left alone.
 

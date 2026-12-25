@@ -1,8 +1,8 @@
 ---
 title: Review ↔ Issue delegation
 type: component
-sources: [S001, S007, S008, S014, S020, S055]
-updated: 2026-12-23
+sources: [S001, S007, S008, S014, S020, S055, S059]
+updated: 2026-12-25
 ---
 
 # Review ↔ Issue delegation
@@ -13,6 +13,8 @@ updated: 2026-12-23
 `subject` → `issue.subject`, `comment` → `issue.description`, `status_id` → `issue.status_id`, `user_id` → `issue.author_id`, `parent_id` → `issue.parent_issue_id` (S001, S007). Validations require `project_id`, `user_id`, `updated_by_id`, `issue`, `subject`, `action_type` and `line` (S007). This reuses Redmine's workflow, permissions and notifications (S001).
 
 The matching `code_reviews` columns no longer exist; see [Database schema](./database-schema.md) (S020).
+
+Because the content is in the issue, `visible?` delegates to `Issue#visible?` ([Who may see a review](./review-visibility.md)) (S059). `parent_id` returns a refused input value when the user may not view the named parent (S059).
 
 ## Lifecycle
 Status is inherited from the issue: `is_closed?` returns `issue.closed?` (S007). `close()` and `reopen()` only assign the issue's status, to `IssueStatus.find(5)` and `IssueStatus.find(1)`, and do not save (S007).

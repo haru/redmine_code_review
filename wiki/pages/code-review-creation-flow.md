@@ -1,8 +1,8 @@
 ---
 title: Review creation flow
 type: component
-sources: [S001, S008, S021]
-updated: 2026-11-21
+sources: [S001, S008, S021, S059]
+updated: 2026-12-25
 ---
 
 # Review creation flow
@@ -13,9 +13,11 @@ How `CodeReviewController#new` works. Everything runs inside one `CodeReview.tra
 - A new `CodeReview` gets a new `Issue`. The tracker is `params[:issue][:tracker_id]` if given, else the project setting's `tracker_id` (S008).
 - Review fields come from params: `rev`, `rev_to`, `path` (as `file_path`), `attachment_id`, `repository_id`, `diff_all`, `action_type`. The review's `user_id` and `updated_by_id` are the current user (S008).
 - When the review has a changeset with a `user_id`, the issue is pre-assigned to that user (S008).
-- The default target version is taken from the first source that has one: the issue, then the changeset's issues, then the user's open assignment issues (S008).
-- A parent candidate is looked up from the revision's changeset issues, taking the first issue with a parent (S008).
+- The default target version is taken from the first source that has one: the issue, then the changeset's issues, then the user's open assignment issues (S008), skipping issues the user may not view (S059).
+- A parent candidate is looked up from the revision's changeset issues, taking the first parent the user may view (S008, S059).
 - The response is the `new_form` partial (S008).
+
+Both GET and POST first check the target ids, and a `parent_id` the user may not view fails like an unknown one: [Who may see a review](./review-visibility.md) (S059).
 
 ## POST: save
 1. `issue.save!` (S008).

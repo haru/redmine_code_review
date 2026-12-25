@@ -21,7 +21,7 @@ class CodeReviewsController < ApplicationController
   # Redmine already enables this via default_protect_from_forgery; declared
   # explicitly so static analysis (CodeQL) of the plugin alone can see it.
   protect_from_forgery with: :exception, prepend: true
-  before_action :find_review, :authorize
+  before_action :find_review, :authorize, :check_ticket_visibility
 
   helper :journals
   helper :issues
@@ -94,6 +94,12 @@ class CodeReviewsController < ApplicationController
     load_review
   rescue ActiveRecord::RecordNotFound
     render_404
+  end
+
+  # The permissions checked by authorize belong to the review project; the ticket,
+  # which holds the content of the review, may be private or moved elsewhere.
+  def check_ticket_visibility
+    deny_access unless @review.visible?
   end
 
   def load_review

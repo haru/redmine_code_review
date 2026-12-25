@@ -37,21 +37,19 @@ class CodeReviewController < ApplicationController
     sort_update [ "#{Issue.table_name}.id", "#{Issue.table_name}.status_id", "#{Issue.table_name}.subject", "path", "updated_at", "user_id", "#{Changeset.table_name}.committer", "#{Changeset.table_name}.revision" ]
 
     limit = per_page_option
-    @review_count = CodeReview.where([ "project_id = ? and issue_id is NOT NULL", @project.id ]).count
-    @all_review_count = CodeReview.where(project_id: @project.id).count
+    @review_count = CodeReview.visible.where(project_id: @project.id).count
     @review_pages = Paginator.new @review_count, limit, params["page"]
     @show_closed = (params["show_closed"] == "true")
     show_closed_option = " and #{IssueStatus.table_name}.is_closed = ? "
 
     show_closed_option = "" if @show_closed
 
-    conditions = [ "#{CodeReview.table_name}.project_id = ? and issue_id is NOT NULL" + show_closed_option, @project.id ]
+    conditions = [ "#{CodeReview.table_name}.project_id = ?" + show_closed_option, @project.id ]
 
     conditions << false unless @show_closed
 
-    @reviews = CodeReview.order(sort_clause).limit(limit).where(conditions).joins(
+    @reviews = CodeReview.visible.order(sort_clause).limit(limit).where(conditions).joins(
       "left join #{Change.table_name} on change_id = #{Change.table_name}.id  left join #{Changeset.table_name} on #{Change.table_name}.changeset_id = #{Changeset.table_name}.id " +
-      "left join #{Issue.table_name} on issue_id = #{Issue.table_name}.id " +
       "left join #{IssueStatus.table_name} on #{Issue.table_name}.status_id = #{IssueStatus.table_name}.id"
     ).offset(@review_pages.offset)
     @i_am_member = @user.member_of?(@project)
@@ -71,6 +69,9 @@ class CodeReviewController < ApplicationController
   end
 
   def new # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity -- legacy method, refactor separately
+    # The form is opened with change_id and saved with review[change_id]: check both.
+    CodeReviewTarget.authorize!(params, project: @project)
+    CodeReviewTarget.authorize!(params[:review], project: @project) if params[:review]
     begin
       CodeReview.transaction { # rubocop:disable Metrics/BlockLength -- legacy method, refactor separately
         @review = CodeReview.new
@@ -138,14 +139,14 @@ class CodeReviewController < ApplicationController
           @default_version_id = @review.issue.fixed_version.id if @review.issue.fixed_version
           if @review.changeset and @default_version_id.blank?
             @review.changeset.issues.each { |issue|
-              if issue.fixed_version
+              if issue.fixed_version && issue.visible?
                 @default_version_id = issue.fixed_version.id
                 break
               end
             }
           end
           @review.open_assignment_issues(@user.id).each { |issue|
-            if issue.fixed_version
+            if issue.fixed_version && issue.visible?
               @default_version_id = issue.fixed_version.id
               break
             end
@@ -160,6 +161,7 @@ class CodeReviewController < ApplicationController
   end
 
   def assign # rubocop:disable Metrics/AbcSize -- legacy method, refactor separately
+    CodeReviewTarget.authorize!(params, project: @project)
     code = {}
     code[:action_type] = params[:action_type] if params[:action_type].present?
     code[:rev] = params[:rev] if params[:rev].present?
@@ -221,9 +223,9 @@ class CodeReviewController < ApplicationController
 
     @changeset = changeset
     if @path
-      @reviews = CodeReview.where(file_path: @path, rev: @rev, project_id: @project.id).where.not(issue_id: nil).all
+      @reviews = CodeReview.visible.where(file_path: @path, rev: @rev, project_id: @project.id).all
     else
-      @reviews = CodeReview.where(rev: @rev, project_id: @project.id).where.not(issue_id: nil).all
+      @reviews = CodeReview.visible.where(rev: @rev, project_id: @project.id).all
     end
     @review.change_id = @change.id if @change
 
@@ -231,6 +233,7 @@ class CodeReviewController < ApplicationController
   end
 
   def update_attachment_view
+    CodeReviewTarget.authorize!(params.slice(:attachment_id), project: @project)
     @show_review_id = params[:review_id].to_i if params[:review_id].present?
     @attachment_id = params[:attachment_id].to_i
     @show_review = CodeReview.find(@show_review_id) if @show_review_id
@@ -238,7 +241,7 @@ class CodeReviewController < ApplicationController
     @action_type = "attachment"
     @attachment = Attachment.find(@attachment_id)
 
-    @reviews = CodeReview.where([ "attachment_id = (?) and issue_id is NOT NULL", @attachment_id ]).all
+    @reviews = CodeReview.visible.where(attachment_id: @attachment_id).all
 
     render partial: "update_diff_view"
   end
@@ -302,7 +305,8 @@ class CodeReviewController < ApplicationController
   def get_parent_candidate(revision)
     changeset = @repository.find_changeset_by_name(revision)
     changeset.issues.each { |issue|
-      return Issue.find(issue.parent_issue_id) if issue.parent_issue_id
+      parent = issue.parent
+      return parent if parent&.visible?
     }
     nil
   end

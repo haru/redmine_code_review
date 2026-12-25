@@ -33,16 +33,17 @@ module ChangeInstanceMethodsCodeReview
   #
   # for review_issues
   #
+  # The counts and lists below cover only the tickets the current user may view.
+  def visible_reviews
+    code_reviews.select(&:visible?)
+  end
+
   def review_count
-    code_reviews.select { |o|
-      o.issue_id != nil
-    }.length
+    visible_reviews.length
   end
 
   def open_reviews
-    @open_reviews ||= code_reviews.select { |o|
-      o.issue_id != nil and !o.is_closed?
-    }
+    @open_reviews ||= visible_reviews.reject(&:is_closed?)
   end
 
   def open_review_count
@@ -54,16 +55,18 @@ module ChangeInstanceMethodsCodeReview
   end
 
   def closed_reviews
-    @closed_reviews ||= code_reviews.select do |o|
-      o.issue_id != nil and o.is_closed?
-    end
+    @closed_reviews ||= visible_reviews.select(&:is_closed?)
   end
 
   #
   # for assignment_issues
   #
+  def visible_assignments
+    code_review_assignments.select(&:visible?)
+  end
+
   def assignment_count
-    code_review_assignments.length
+    visible_assignments.length
   end
 
   def open_assignment_count
@@ -71,13 +74,13 @@ module ChangeInstanceMethodsCodeReview
   end
 
   def open_assignments(user_id = nil)
-    code_review_assignments.select { |o|
+    visible_assignments.select { |o|
       (!o.is_closed? and (user_id == nil or user_id == o.issue.assigned_to_id))
     }
   end
 
   def closed_assignment_count
-    code_review_assignments.select { |o| o.is_closed? }.length
+    visible_assignments.select(&:is_closed?).length
   end
 
   def review_auto_assign

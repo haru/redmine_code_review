@@ -25,8 +25,18 @@ class CodeReview < ApplicationRecord
   validates :project_id, :user_id, :updated_by_id, :issue,
     :subject, :action_type, :line, presence: true
 
+  # The reviews whose ticket the user may view, narrowed in SQL so that counts and
+  # pages agree with the rows. Reviews without a ticket are not included.
+  scope :visible, ->(user = User.current) { joins(issue: :project).where(Issue.visible_condition(user)) }
+
   STATUS_OPEN = 0
   STATUS_CLOSED = 1
+
+  # Whether the user may view the ticket holding the review. Permissions of the
+  # review project are not included.
+  def visible?(user = User.current)
+    !!issue&.visible?(user)
+  end
 
   def is_closed?
     issue.closed?
@@ -129,12 +139,17 @@ class CodeReview < ApplicationRecord
 
   delegate :subject, to: :issue
 
-  def parent_id=(p)
-    issue.parent_issue_id = p
+  # An issue the user may not view is handed to the ticket as 0, so that it is
+  # rejected exactly like an unknown one. The typed value is kept for the form.
+  def parent_id=(value)
+    number = value.to_s.strip
+    refused = number.present? && !Issue.visible.exists?(id: number[/\A#?(\d+)\z/, 1])
+    @refused_parent_id = (value if refused)
+    issue.parent_issue_id = refused ? "0" : value
   end
 
   def parent_id
-    issue.parent_issue_id
+    @refused_parent_id || issue.parent_issue_id
   end
 
   delegate :status_id=, to: :issue

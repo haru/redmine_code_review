@@ -63,3 +63,5 @@ Sources are immutable inputs — the wiki never edits them.
 | S056 | app/models/code_review_assignment.rb | file | 2026-12-23 | 2026-12-23 | review-urls-by-id.md |
 | S057 | specs/011-remove-obsolete-table-markup/research.md | feature-artifact | 2026-12-25 | 2026-12-25 | issue-page-review-rows.md |
 | S058 | specs/011-remove-obsolete-table-markup/plan.md | feature-artifact | 2026-12-25 | 2026-12-25 | issue-page-review-rows.md |
+| S059 | specs/012-check-review-visibility/research.md | feature-artifact | 2026-12-25 | 2026-12-25 | review-visibility.md, permissions.md, review-urls-by-id.md, code-review-controller-actions.md, review-popup-view.md, review-index-page.md, review-revision-page-view.md, update-diff-view-partial.md, manual-assignment-flow.md, code-review-creation-flow.md, review-statistics-helpers.md, code-review-issue-delegation.md |
+| S060 | specs/012-check-review-visibility/plan.md | feature-artifact | 2026-12-25 | 2026-12-25 | review-visibility.md, permissions.md, code-review-controller-actions.md, update-diff-view-partial.md |

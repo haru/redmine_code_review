@@ -22,7 +22,7 @@
     <%=h l(:code_reviews) %>
   </h2>
 
-  <% if @all_review_count > 0 %>
+  <% if @review_count > 0 %>
     <p>
       <% index_url = url_for(:controller => 'code_review', :action=>'index', :id => @project) %>
       <%= form_tag({:controller => 'code_review', :action=>'index', :id => @project}, :id => 'optionform') do %>

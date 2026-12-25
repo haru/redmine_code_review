@@ -1,8 +1,8 @@
 ---
 title: CodeReviewController actions
 type: component
-sources: [S001, S003, S005, S008, S017, S026, S027, S028, S029, S031, S052, S053]
-updated: 2026-12-23
+sources: [S001, S003, S005, S008, S017, S026, S027, S028, S029, S031, S052, S053, S060]
+updated: 2026-12-25
 ---
 
 # CodeReviewController actions
@@ -13,7 +13,9 @@ Actions:
 - Repository views, rendered as partials and inserted via AJAX: `update_diff_view`, `update_attachment_view`, `update_revisions_view` (multi-revision) (S001).
 - Utility: `assign`, `preview` (Markdown), `forward_to_revision`.
 
-Before filters of `CodeReviewController`, all skipped for `show`: `find_project`, `authorize`, `find_user`, `find_setting`, `find_repository`, `find_priorities` (S008). The two record controllers load the record, set `@project` from it, then `authorize`; an unknown id is a 404 (S052).
+Before filters of `CodeReviewController`, all skipped for `show`: `find_project`, `authorize`, `find_user`, `find_setting`, `find_repository`, `find_priorities` (S008). The two record controllers load the record, set `@project` from it, then `authorize`; an unknown id is a 404 (S052). `CodeReviewsController` then requires the issue to be visible (S060).
+
+`new`, `assign` and `update_attachment_view` first check the ids they are given, and `index` and the view updates list only visible reviews: [Who may see a review](./review-visibility.md) (S060).
 
 Creating a review (`POST new`): build `CodeReview` and `Issue` from params, `issue.save!`, `review.save!`, then render the `add_success` partial. Write actions use transactions (S001).
 

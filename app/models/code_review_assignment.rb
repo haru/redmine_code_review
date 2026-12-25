@@ -22,6 +22,11 @@ class CodeReviewAssignment < ApplicationRecord
   belongs_to :attachment
   validates :issue_id, presence: true
 
+  # Whether the user may view the ticket of the request.
+  def visible?(user = User.current)
+    !!issue&.visible?(user)
+  end
+
   def is_closed?
     issue.closed?
   end

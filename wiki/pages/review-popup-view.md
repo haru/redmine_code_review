@@ -1,8 +1,8 @@
 ---
 title: Review popup (_show partial)
 type: component
-sources: [S005, S007, S008, S029, S043, S052, S053, S022, S055]
-updated: 2026-12-23
+sources: [S005, S007, S008, S029, S043, S052, S053, S022, S055, S059]
+updated: 2026-12-25
 ---
 
 # Review popup (`_show.html.erb`)
@@ -13,7 +13,7 @@ updated: 2026-12-23
 - A flash area: `error_messages_for` for `review` and `reply`, plus `@notice` and `@error` (set by the controller, for example the locking-conflict message) (S029, S008).
 - A toolbar. **Update** (shown if `authorize_for('code_reviews', 'update')`) reveals a hidden edit form. **Delete** (if `destroy`) is a remote DELETE link with a confirm, whose result `code_review.js` handles: success reloads the page without `review_id`, failure shows an alert (S029, S022).
 - A title linking to the issue (tracker, `#id`, status), the subject, an author avatar with created and updated times, and the comment rendered with `textilizable` (wiki markup) (S029).
-- The issue's journals, sorted by id, as a history. A branch for ChiliProject (`respond_to?('render_journal')`) and one for Redmine use different partials. Only the Redmine branch is relevant here, since the plugin requires Redmine >= 6.0 (S029, S005).
+- The issue's journals the user may view (`visible_journals_with_index`, so private notes follow core rules), as a history (S059). A branch for ChiliProject (`respond_to?('render_journal')`) and one for Redmine use different partials. Only the Redmine branch is relevant here, since the plugin requires Redmine >= 6.0 (S029, S005).
 - A reply form, shown if `authorize_for('code_reviews', 'reply')` (S029).
 
 ## Forms (S029)

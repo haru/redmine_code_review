@@ -1,8 +1,8 @@
 ---
 title: update_diff_view partial
 type: component
-sources: [S003, S008, S022, S023, S024, S033, S038, S052]
-updated: 2026-12-23
+sources: [S003, S008, S022, S023, S024, S033, S038, S052, S060]
+updated: 2026-12-25
 ---
 
 # `_update_diff_view.html.erb`
@@ -13,6 +13,8 @@ The partial rendered by the controller's `update_diff_view` and `update_attachme
 - `.code_review` (empty), and `#review-form-frame` containing `#review-form`, which the JS loads the new-review form into (see [code_review.js internals](./review-javascript-internals.md)).
 - `#code-review-assign-form` and `#code-review-assign-link`. Without a change, the partial passes `changeset_id` to the "Add" link (S052). The link block is filled with the `show_assignments` helper only when the user has `assign_code_review`. The helper is `show_assignments` in `CodeReviewHelper` (S033; see [Manual assignment flow](./manual-assignment-flow.md)).
 - The assign form is written as `<div ... />`. HTML ignores the self-closing slash on a `div`, so the link block ends up inside it.
+
+Reviews and assignment links whose issue the user may not view are left out ([Who may see a review](./review-visibility.md)) (S060).
 
 ## The `diff-view` marker (S023)
 A `<div data-cr-init="diff-view">` carries every value as a `data-cr-*` attribute, built with `content_tag`, so Rails escapes them (S023):
