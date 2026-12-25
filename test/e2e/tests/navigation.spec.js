@@ -93,3 +93,18 @@ test('expands the review macro in an issue description into a link to the review
   const link = page.locator('div.issue.details .description').getByRole('link', { name: `Review#${id}` });
   await expect(link).toHaveAttribute('href', new RegExp(`/code_reviews/${id}$`));
 });
+
+test('shows the Settings icon of the repository menu once, in the Redmine look', async ({ page }) => {
+  await login(page);
+  await page.goto(`/projects/${seed.project}/repository`);
+  await page.waitForLoadState('networkidle');
+
+  // Guards against a vacuous pass: the plugin stylesheet must be loaded.
+  await expect(page.locator('link[rel="stylesheet"][href*="code_review"]')).toHaveCount(1);
+
+  await page.locator('#content .contextual .drdn-trigger').first().click();
+  const settings = page.locator('#content .contextual a.icon-settings').first();
+  await expect(settings).toBeVisible();
+  await expect(settings.locator('svg')).toHaveCount(1);
+  await expect(settings).toHaveCSS('background-image', 'none');
+});
