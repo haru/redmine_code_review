@@ -119,7 +119,7 @@
     </div>
 
     <!-- review replies -->
-    <% journals = @review.issue.journals.sort {|a, b| a.id <=> b.id } %>
+    <% journals = @issue.visible_journals_with_index %>
     <% if respond_to?('render_journal') %>
       <% # ChiliProject -%>
       <% if journals.length > 0 %>

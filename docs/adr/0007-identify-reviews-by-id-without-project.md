@@ -1,6 +1,6 @@
 # 0007. Identify reviews by their id, without a project in the URL
 
-- Status: Accepted
+- Status: Accepted (superseded in part by [ADR 0008](0008-limit-reviews-to-visible-issues.md))
 - Date: 2026-12-23
 
 ## Context

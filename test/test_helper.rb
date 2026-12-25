@@ -186,3 +186,26 @@ module CodeReviewMarkupAssertions
 end
 
 ActiveSupport.on_load(:active_support_test_case) { include CodeReviewMarkupAssertions }
+
+# Users and review targets for the access control tests.
+module CodeReviewAccessHelpers
+  REVIEW_PERMISSIONS = %i[view_issues add_issues browse_repository view_changesets view_code_review add_code_review
+                          edit_code_review delete_code_review assign_code_review].freeze
+
+  # Creates a user who is a member of the given projects only.
+  def member_of(*project_ids, permissions: REVIEW_PERMISSIONS)
+    user = User.generate!
+    role = Role.generate!(permissions: permissions)
+    project_ids.each { |id| User.add_to_project(user, Project.find(id), role) }
+    user
+  end
+
+  # A change in a new repository of the project.
+  def create_change_in(project, comments: "Secret comment", path: "/secret/path.rb")
+    Setting.enabled_scm = Setting.enabled_scm | [ "Subversion" ]
+    url = "file:///#{Rails.root.join('tmp/test/subversion_repository')}"
+    repository = Repository::Subversion.create!(project: project, identifier: "access#{project.id}", url: url, root_url: url)
+    changeset = FactoryBot.create(:changeset, repository: repository, comments: comments)
+    FactoryBot.create(:change, changeset: changeset, path: path)
+  end
+end

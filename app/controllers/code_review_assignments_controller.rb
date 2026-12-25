@@ -21,7 +21,7 @@ class CodeReviewAssignmentsController < ApplicationController
   # Redmine already enables this via default_protect_from_forgery; declared
   # explicitly so static analysis (CodeQL) of the plugin alone can see it.
   protect_from_forgery with: :exception, prepend: true
-  before_action :find_assignment, :authorize
+  before_action :find_assignment, :authorize, :check_visibility
 
   include CodeReviewHelper
 
@@ -32,6 +32,11 @@ class CodeReviewAssignmentsController < ApplicationController
   end
 
   private
+
+  # The redirect names the code, so both the ticket and the code must be visible.
+  def check_visibility
+    deny_access unless @assignment.visible? && @assignment.target_visible?
+  end
 
   def find_assignment
     @assignment = CodeReviewAssignment.find(params[:id])

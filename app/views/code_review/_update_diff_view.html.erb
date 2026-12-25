@@ -33,15 +33,16 @@
   <%
   change_id = ''
   change_id = @change.id if @change
-  assignments = @change.code_review_assignments if @change
   attachment_id = @attachment.id if @attachment
   # Without a change the assignment is tied to the changeset, so that its source
   # project stays known after the issue moves. Never both: they are counted apart.
   changeset_id = @changeset.id if @changeset && !@change
-  assignments = @attachment.code_review_assignments if @attachment
+  assignments = (@attachment || @change)&.visible_assignments
+  # Adding a review or a request on a changeset needs the right to view it
+  may_add = !@changeset || User.current.allowed_to?(:view_changesets, @changeset.repository.project)
   -%>
 
-  <%- if User.current.allowed_to?(:assign_code_review, @project) -%>
+  <%- if may_add && User.current.allowed_to?(:assign_code_review, @project) -%>
   <%= raw show_assignments assignments, @project, {:action_type => @action_type, :rev => @rev, :rev_to => @rev_to, :path => @path, :change_id => change_id, :attachment_id => attachment_id, :changeset_id => changeset_id} -%>
   <%- end -%>
 </div>
@@ -61,7 +62,7 @@
   cr_path: @path.to_s,
   cr_change_id: change_id.to_s,
   cr_attachment_id: @attachment_id.to_s,
-  cr_readonly: (!authorize_for('code_review', 'new')).to_s,
+  cr_readonly: (!(may_add && authorize_for('code_review', 'new'))).to_s,
   cr_diff: (@action_type == 'diff' || @attachment&.is_diff? == true).to_s,
   cr_reviews: @reviews.map { |review| { id: review.id, line: review.line, file_count: review.file_count, closed: review.is_closed?, url: url_for(controller: 'code_reviews', action: 'show', id: review.id) } }.to_json,
   cr_popup_review_id: @show_review_id

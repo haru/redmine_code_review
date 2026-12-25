@@ -1,8 +1,8 @@
 ---
 title: CodeReviewController actions
 type: component
-sources: [S001, S003, S005, S008, S017, S026, S027, S028, S029, S031, S052, S053]
-updated: 2026-12-23
+sources: [S001, S003, S005, S008, S017, S026, S027, S028, S029, S031, S052, S053, S060, S061]
+updated: 2026-12-25
 ---
 
 # CodeReviewController actions
@@ -13,7 +13,9 @@ Actions:
 - Repository views, rendered as partials and inserted via AJAX: `update_diff_view`, `update_attachment_view`, `update_revisions_view` (multi-revision) (S001).
 - Utility: `assign`, `preview` (Markdown), `forward_to_revision`.
 
-Before filters of `CodeReviewController`, all skipped for `show`: `find_project`, `authorize`, `find_user`, `find_setting`, `find_repository`, `find_priorities` (S008). The two record controllers load the record, set `@project` from it, then `authorize`; an unknown id is a 404 (S052).
+Before filters of `CodeReviewController`, all skipped for `show`: `find_project`, `authorize`, `find_user`, `find_setting`, `find_repository`, `find_priorities` (S008). The two record controllers load the record, set `@project` from it, then `authorize`; an unknown id is a 404 (S052). `CodeReviewsController` then requires the issue to be visible (S060).
+
+`new`, `assign` and `update_attachment_view` first check the ids they are given, and `index` and the view updates list only visible reviews: [Who may see a review](./review-visibility.md) (S060).
 
 Creating a review (`POST new`): build `CodeReview` and `Issue` from params, `issue.save!`, `review.save!`, then render the `add_success` partial. Write actions use transactions (S001).
 
@@ -21,7 +23,7 @@ Response types: `index` is HTML/XHR, `new` and `update_diff_view` render partial
 
 ## Behavior (S008)
 - `index`: sorted and paginated, closed reviews hidden unless `show_closed=true`. It joins change, changeset, issue and status tables (S008). The page it renders is on [Review index page](./review-index-page.md) (S031).
-- `code_reviews#show`: XHR renders the popup partial. Otherwise it redirects to the diff, entry, revision or attachment page in the review's project, or answers 404 if that cannot be determined (S052). `code_review_assignments#show` redirects the same way, through `code_review_target_url` in the helper (S052).
+- `code_reviews#show`: XHR renders the popup partial. Otherwise it redirects to the diff, entry, revision or attachment page in the review's project, or answers 404 if that cannot be determined (S052). Both need the code to be visible, and the assignment one also its issue (S061). `code_review_assignments#show` redirects the same way, through `code_review_target_url` in the helper (S052).
 - `code_review#show`: redirects `assignment_id` or `review_id` to the new URL, else 404 (S008).
 - `reply` (see [Review popup](./review-popup-view.md) for its forms, S029): sets `lock_version` from params and adds a journal on the issue. `StaleObjectError` sets `@error` to the locking-conflict message and re-renders the partial (S008).
 - `update`: saves the review and issue in a transaction and mails `Mailer.deliver_issue_edit` only if `issue_updated` is in `Setting.notified_events`. The locking handling is the same as `reply` (S008).

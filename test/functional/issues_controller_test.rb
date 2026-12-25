@@ -50,6 +50,8 @@ class IssuesControllerTest < ActionController::TestCase
            :changesets,
            :repositories
 
+  include CodeReviewAccessHelpers
+
   def setup
     @controller = IssuesController.new
     @request = ActionController::TestRequest.create(self.class.controller_class)
@@ -251,8 +253,53 @@ class IssuesControllerTest < ActionController::TestCase
   context "create" do
     should "create code_review_assignment." do
       @request.session[:user_id] = 1
-      post :create, params: { project_id: 1, issue: { subject: "test" }, code: { change_id: 1, changeset_id: 1 } }
+      assert_difference "CodeReviewAssignment.count" do
+        post :create, params: { project_id: 1, issue: { subject: "test" }, code: { change_id: 1, changeset_id: 100 } }
+      end
       assert_response :redirect
+      assignment = CodeReviewAssignment.order(:id).last
+      assert_equal [ 1, 100 ], [ assignment.change_id, assignment.changeset_id ]
+    end
+  end
+
+  # Project 1 is private and holds the targets; the ticket is created in project 2.
+  context "create with a review target" do
+    setup do
+      Project.find(1).update!(is_public: false)
+      Project.find(1).enable_module!(:repository)
+    end
+
+    { change_id: 1, changeset_id: 100, attachment_id: 1 }.each do |key, id|
+      should "refuse a #{key} the user may not view, and an unknown one" do
+        @request.session[:user_id] = member_of(2).id
+        [ id, 999_999 ].each do |value|
+          assert_no_difference [ "Issue.count", "CodeReviewAssignment.count" ] do
+            post :create, params: { project_id: 2, issue: { tracker_id: 1, subject: "forged" }, code: { key => value } }
+          end
+          assert_response :forbidden
+        end
+      end
+
+      should "refuse a #{key} the user may not view through the API" do
+        user = member_of(2)
+        with_settings rest_api_enabled: "1" do
+          assert_no_difference [ "Issue.count", "CodeReviewAssignment.count" ] do
+            post :create, params: { project_id: 2, issue: { tracker_id: 1, subject: "forged" },
+                                    code: { key => id }, key: user.api_key }, format: :json
+          end
+        end
+        assert_response :forbidden
+      end
+
+      should "link a visible #{key} of another project" do
+        @request.session[:user_id] = member_of(1, 2).id
+        assert_difference [ "Issue.count", "CodeReviewAssignment.count" ] do
+          post :create, params: { project_id: 2, issue: { tracker_id: 1, subject: "request" }, code: { key => id } }
+        end
+        assignment = CodeReviewAssignment.order(:id).last
+        assert_equal 2, assignment.issue.project_id
+        assert_equal id, assignment.public_send(key)
+      end
     end
   end
 

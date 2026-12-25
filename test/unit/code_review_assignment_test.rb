@@ -20,7 +20,9 @@ require File.expand_path(File.dirname(__FILE__) + "/../test_helper")
 class CodeReviewAssignmentTest < ActiveSupport::TestCase
   fixtures :code_review_assignments, :issues, :issue_statuses,
     :projects, :trackers, :projects_trackers, :users, :members, :repositories,
-    :enumerations, :enabled_modules, :journals, :journal_details
+    :enumerations, :enabled_modules, :journals, :journal_details, :roles, :member_roles
+
+  include CodeReviewAccessHelpers
 
   def setup
     @assignment = CodeReviewAssignment.new
@@ -147,6 +149,21 @@ class CodeReviewAssignmentTest < ActiveSupport::TestCase
       assignment = CodeReviewAssignment.create_with_changeset(changeset)
       assert_equal("aaa 5001 foo bbb", assignment.issue.description)
       assert_equal("123 5001 foo 456", assignment.issue.subject)
+    end
+  end
+
+  context "visible?" do
+    should "follow the visibility of the ticket" do
+      user = member_of(1)
+      issue = Issue.generate!(project: Project.find(1))
+      @assignment.issue = issue
+      assert @assignment.visible?(user)
+      issue.update_columns(is_private: true)
+      assert_not @assignment.visible?(user)
+    end
+
+    should "be false without a ticket" do
+      assert_not @assignment.visible?(User.find(1))
     end
   end
 end

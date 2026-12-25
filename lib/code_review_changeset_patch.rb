@@ -20,7 +20,7 @@ require_dependency "changeset"
 module CodeReviewChangesetPatch
   def self.included(base) # :nodoc:
     base.class_eval do
-      has_many :code_review_assignments, dependent: :destroy
+      has_many :code_review_assignments, -> { preload(issue: %i[project status]) }, dependent: :destroy
     end
   end
 end
@@ -56,18 +56,6 @@ module ChangesetInstanceMethodsCodeReview
     @open_reviews
   end
 
-  def review_issues
-    return @review_issues if @review_issues
-    filechanges.each { |change|
-      unless @review_issues
-        @review_issues = change.code_reviews.collect { |issue| issue }
-      else
-        @review_issues = @review_issues + change.code_reviews.collect { |issue| issue }
-      end
-      @review_issues
-    }
-  end
-
   def closed_review_count
     review_count - open_review_count
   end
@@ -96,9 +84,14 @@ module ChangesetInstanceMethodsCodeReview
   # for assignment issues
   #
 
+  # The assignments tied to the changeset itself whose ticket the current user may view.
+  def visible_assignments
+    code_review_assignments.select(&:visible?)
+  end
+
   def assignment_count
     # return @assignment_count if @assignment_count
-    @assignment_count = code_review_assignments.length
+    @assignment_count = visible_assignments.length
     filechanges.each { |change|
       @assignment_count += change.assignment_count
     }
@@ -107,33 +100,18 @@ module ChangesetInstanceMethodsCodeReview
 
   def open_assignment_count
     return @open_assignment_count if @open_assignment_count
-    @open_assignment_count = code_review_assignments.select { |assignment|
-      !assignment.is_closed?
-    }.length
+    @open_assignment_count = visible_assignments.reject(&:is_closed?).length
     filechanges.each { |change|
       @open_assignment_count += change.open_assignment_count
     }
     @open_assignment_count
   end
 
-  def assignment_issues
-    return @assignment_issues if @assignment_issues
-    @assignment_issues = code_review_assignments
-    filechanges.each { |change|
-      @assignment_issues = @assignment_issues + change.code_review_assignments.collect { |issue| issue }
-    }
-    @assignment_issues
-  end
-
   def open_assignments
     return @open_assignments if @open_assignments
-    @open_assignments = code_review_assignments.select { |assignment|
-      !assignment.is_closed?
-    }
+    @open_assignments = visible_assignments.reject(&:is_closed?)
     filechanges.each { |change|
-      @open_assignments = @open_assignments + change.code_review_assignments.select { |assignment|
-        !assignment.is_closed?
-      }
+      @open_assignments = @open_assignments + change.open_assignments
     }
     @open_assignments
   end

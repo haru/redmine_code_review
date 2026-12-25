@@ -1,5 +1,5 @@
 const { test, expect } = require('../support/fixtures');
-const { seed, fileDiffUrl, login, createReview, openReview, resetCodeReviewSettings } = require('../support/helpers');
+const { seed, fileDiffUrl, login, createReview, openReview, resetCodeReviewSettings, reviewIssueId, editIssue } = require('../support/helpers');
 
 test('a view-only member sees reviews but cannot add one', async ({ page }) => {
   await login(page);
@@ -125,4 +125,42 @@ test('a view-only member cannot open the project settings that hold the code rev
   await switchUser(page, 'user');
   await page.goto(`/projects/${seed.settingsProject}/settings/code_review`);
   await expect(page.locator('#tab-code_review')).toBeVisible();
+});
+
+test('a review of a private ticket is hidden from a member who may not view it', async ({ page }) => {
+  await login(page);
+  const { id } = await createReview(page, 'E2E permission private ticket');
+  await editIssue(page, await reviewIssueId(page, id), (p) => p.locator('#issue_is_private').check());
+  const open = await createReview(page, 'E2E permission open ticket');
+  await switchUser(page, 'viewer');
+
+  // The address of the hidden review's popup, as another user would share it.
+  await page.goto(fileDiffUrl(`review_id=${id}`));
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator(`#review_${open.id}`)).toHaveCount(1);
+  await expect(page.locator(`#review_${id}`)).toHaveCount(0);
+  await page.goto(`/projects/${seed.project}/code_review/index`);
+  await expect(page.locator(`a[href="/code_reviews/${id}"]`)).toHaveCount(0);
+  await expect(page.locator('#content')).not.toContainText('E2E permission private ticket');
+  const show = await page.request.get(`/code_reviews/${id}`, { maxRedirects: 0 });
+  expect(show.status()).toBe(403);
+});
+
+test('a private note is not shown in the review popup to a member who may not view it', async ({ page }) => {
+  await login(page);
+  const { id } = await createReview(page, 'E2E permission private note');
+  const issueId = await reviewIssueId(page, id);
+  await editIssue(page, issueId, (p) => p.fill('#issue_notes', 'E2E public note'));
+  await editIssue(page, issueId, async (p) => {
+    await p.fill('#issue_notes', 'E2E private note');
+    await p.locator('#issue_private_notes').check();
+  });
+  await switchUser(page, 'viewer');
+
+  await page.goto(fileDiffUrl());
+  await page.waitForLoadState('networkidle');
+  await openReview(page, id);
+  const popup = page.locator(`#show_review_${id}`);
+  await expect(popup).toContainText('E2E public note');
+  await expect(popup).not.toContainText('E2E private note');
 });

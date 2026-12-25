@@ -182,7 +182,24 @@ async function firstTrackerId(page, project) {
   return match[1];
 }
 
+// The id of the ticket of review `id`, read from the link in its popup on the current diff page.
+async function reviewIssueId(page, id) {
+  await openReview(page, id);
+  const href = await page.locator(`#show_review_${id} h2 a`).getAttribute('href');
+  return href.match(/\/issues\/(\d+)/)[1];
+}
+
+// Saves the core edit form of an issue after `fill(page)` has changed it.
+async function editIssue(page, issueId, fill) {
+  await page.goto(`/issues/${issueId}/edit`);
+  await fill(page);
+  await page.locator('#issue-form input[name="commit"]').click();
+  await expect(page.locator('#flash_notice')).toBeVisible();
+}
+
 module.exports = {
+  editIssue,
+  reviewIssueId,
   seed, fileDiffUrl, changesetDiffUrl, attachmentUrl, reviewShowUrl, login,
   openReviewForm, applyReview, createReview, openReview, reviewIdFrom, commitFile, fetchChangesets,
   resetCodeReviewSettings, expectAlignedWithStatus,

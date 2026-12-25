@@ -32,28 +32,22 @@ class CodeReviewController < ApplicationController
   helper :custom_fields
   include CustomFieldsHelper
 
-  def index # rubocop:disable Metrics/AbcSize -- legacy method, refactor separately
+  def index
     sort_init "#{Issue.table_name}.id", "desc"
     sort_update [ "#{Issue.table_name}.id", "#{Issue.table_name}.status_id", "#{Issue.table_name}.subject", "path", "updated_at", "user_id", "#{Changeset.table_name}.committer", "#{Changeset.table_name}.revision" ]
 
     limit = per_page_option
-    @review_count = CodeReview.where([ "project_id = ? and issue_id is NOT NULL", @project.id ]).count
-    @all_review_count = CodeReview.where(project_id: @project.id).count
+    reviews = CodeReview.visible.where(project_id: @project.id)
+    @review_count = reviews.count
     @review_pages = Paginator.new @review_count, limit, params["page"]
     @show_closed = (params["show_closed"] == "true")
-    show_closed_option = " and #{IssueStatus.table_name}.is_closed = ? "
+    reviews = reviews.where(IssueStatus.table_name => { is_closed: false }) unless @show_closed
 
-    show_closed_option = "" if @show_closed
-
-    conditions = [ "#{CodeReview.table_name}.project_id = ? and issue_id is NOT NULL" + show_closed_option, @project.id ]
-
-    conditions << false unless @show_closed
-
-    @reviews = CodeReview.order(sort_clause).limit(limit).where(conditions).joins(
-      "left join #{Change.table_name} on change_id = #{Change.table_name}.id  left join #{Changeset.table_name} on #{Change.table_name}.changeset_id = #{Changeset.table_name}.id " +
-      "left join #{Issue.table_name} on issue_id = #{Issue.table_name}.id " +
-      "left join #{IssueStatus.table_name} on #{Issue.table_name}.status_id = #{IssueStatus.table_name}.id"
-    ).offset(@review_pages.offset)
+    @reviews = reviews.preload(:attachment, change: { changeset: { repository: :project } }, issue: %i[project status author])
+                      .order(sort_clause).limit(limit).joins(
+                        "left join #{Change.table_name} on change_id = #{Change.table_name}.id  left join #{Changeset.table_name} on #{Change.table_name}.changeset_id = #{Changeset.table_name}.id " +
+                        "left join #{IssueStatus.table_name} on #{Issue.table_name}.status_id = #{IssueStatus.table_name}.id"
+                      ).offset(@review_pages.offset)
     @i_am_member = @user.member_of?(@project)
     render template: "code_review/index", layout: !request.xhr?
   end
@@ -71,6 +65,10 @@ class CodeReviewController < ApplicationController
   end
 
   def new # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity -- legacy method, refactor separately
+    # The form is opened with change_id and saved with review[change_id]: check both.
+    CodeReviewTarget.authorize!(params, project: @project)
+    CodeReviewTarget.authorize!(params[:review], project: @project) if params[:review]
+    return render_404 if params[:rev].present? && !@repository&.find_changeset_by_name(params[:rev])
     begin
       CodeReview.transaction { # rubocop:disable Metrics/BlockLength -- legacy method, refactor separately
         @review = CodeReview.new
@@ -138,7 +136,7 @@ class CodeReviewController < ApplicationController
           @default_version_id = @review.issue.fixed_version.id if @review.issue.fixed_version
           if @review.changeset and @default_version_id.blank?
             @review.changeset.issues.each { |issue|
-              if issue.fixed_version
+              if issue.fixed_version && issue.visible?
                 @default_version_id = issue.fixed_version.id
                 break
               end
@@ -160,6 +158,7 @@ class CodeReviewController < ApplicationController
   end
 
   def assign # rubocop:disable Metrics/AbcSize -- legacy method, refactor separately
+    CodeReviewTarget.authorize!(params, project: @project)
     code = {}
     code[:action_type] = params[:action_type] if params[:action_type].present?
     code[:rev] = params[:rev] if params[:rev].present?
@@ -190,8 +189,7 @@ class CodeReviewController < ApplicationController
   end
 
   def update_diff_view # rubocop:disable Metrics/AbcSize -- legacy method, refactor separately
-    @show_review_id = params[:review_id].to_i if params[:review_id].present?
-    @show_review = CodeReview.find(@show_review_id) if @show_review_id
+    @show_review_id = popup_review_id
     @review = CodeReview.new
     @rev = params[:rev] if params[:rev].present?
     @rev_to = params[:rev_to] if params[:rev_to].present?
@@ -201,6 +199,7 @@ class CodeReviewController < ApplicationController
 
     @action_type = params[:action_type]
     changeset = @repository.find_changeset_by_name(@rev)
+    return render_404 unless changeset
 
     url = @repository.url
     root_url = @repository.root_url
@@ -220,25 +219,22 @@ class CodeReviewController < ApplicationController
     } if @path.present?
 
     @changeset = changeset
-    if @path
-      @reviews = CodeReview.where(file_path: @path, rev: @rev, project_id: @project.id).where.not(issue_id: nil).all
-    else
-      @reviews = CodeReview.where(rev: @rev, project_id: @project.id).where.not(issue_id: nil).all
-    end
+    @reviews = CodeReview.visible.preload(issue: :status).where(rev: @rev, project_id: @project.id)
+    @reviews = @reviews.where(file_path: @path) if @path
     @review.change_id = @change.id if @change
 
     render partial: "update_diff_view"
   end
 
   def update_attachment_view
-    @show_review_id = params[:review_id].to_i if params[:review_id].present?
+    CodeReviewTarget.authorize!(params.slice(:attachment_id), project: @project)
+    @show_review_id = popup_review_id
     @attachment_id = params[:attachment_id].to_i
-    @show_review = CodeReview.find(@show_review_id) if @show_review_id
     @review = CodeReview.new
     @action_type = "attachment"
     @attachment = Attachment.find(@attachment_id)
 
-    @reviews = CodeReview.where([ "attachment_id = (?) and issue_id is NOT NULL", @attachment_id ]).all
+    @reviews = CodeReview.visible.preload(issue: :status).where(attachment_id: @attachment_id)
 
     render partial: "update_diff_view"
   end
@@ -273,6 +269,12 @@ class CodeReviewController < ApplicationController
 
   private
 
+  # The review whose popup the page opens: none when the request names no review,
+  # or one the user may not view.
+  def popup_review_id
+    CodeReview.visible.find_by(id: params[:review_id])&.id if params[:review_id].present?
+  end
+
   def find_repository
     if params[:repository_id].present? and @project.repositories
       @repository = @project.repositories.find_by_identifier_param(params[:repository_id]) # rubocop:disable Rails/DynamicFindBy -- Redmine Repository helper, not a column lookup
@@ -302,17 +304,19 @@ class CodeReviewController < ApplicationController
   def get_parent_candidate(revision)
     changeset = @repository.find_changeset_by_name(revision)
     changeset.issues.each { |issue|
-      return Issue.find(issue.parent_issue_id) if issue.parent_issue_id
+      parent = issue.parent
+      return parent if parent&.visible?
     }
     nil
   end
 
+  # Kept in @relation so that the form can explain why saving it failed.
   def create_relation(review, issue, type)
-    return unless issue.project == @project
-    relation = IssueRelation.new
-    relation.relation_type = type
-    relation.issue_from_id = review.issue.id
-    relation.issue_to_id = issue.id
-    relation.save!
+    return unless issue.project == @project && issue.visible?
+    @relation = IssueRelation.new
+    @relation.relation_type = type
+    @relation.issue_from_id = review.issue.id
+    @relation.issue_to_id = issue.id
+    @relation.save!
   end
 end

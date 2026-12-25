@@ -16,12 +16,13 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 # A single review, addressed by its own id. The project is taken from the review,
-# and permissions are checked in that project.
+# and permissions are checked in that project. The user must also be able to view
+# its ticket.
 class CodeReviewsController < ApplicationController
   # Redmine already enables this via default_protect_from_forgery; declared
   # explicitly so static analysis (CodeQL) of the plugin alone can see it.
   protect_from_forgery with: :exception, prepend: true
-  before_action :find_review, :authorize
+  before_action :find_review, :authorize, :check_ticket_visibility
 
   helper :journals
   helper :issues
@@ -33,6 +34,7 @@ class CodeReviewsController < ApplicationController
       @allowed_statuses = @issue.new_statuses_allowed_to(User.current)
       render partial: "code_reviews/show"
     else
+      return deny_access unless @review.target_visible?
       url = code_review_target_url(@review)
       return render_404 unless url
       redirect_to url
@@ -84,7 +86,7 @@ class CodeReviewsController < ApplicationController
   end
 
   def destroy
-    @issue.destroy
+    @issue.destroy!
     render plain: "delete success."
   end
 
@@ -94,6 +96,12 @@ class CodeReviewsController < ApplicationController
     load_review
   rescue ActiveRecord::RecordNotFound
     render_404
+  end
+
+  # The permissions checked by authorize belong to the review project; the ticket,
+  # which holds the content of the review, may be private or moved elsewhere.
+  def check_ticket_visibility
+    deny_access unless @review.visible?
   end
 
   def load_review

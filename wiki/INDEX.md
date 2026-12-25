@@ -8,6 +8,7 @@ page files, not here.
 - [Plugin overview](./pages/plugin-overview.md) — purpose, integration points, data model, Redmine version conflict
 
 ## decision
+- [Who may see a review](./pages/review-visibility.md) — issue and code visibility, target id checks, hidden parent, rejected options
 - [Why reviews are addressed by id](./pages/review-urls-by-id.md) — /code_reviews/:id, project from the record, rejected options, old-assignment limits
 - [Why Playwright for E2E tests](./pages/e2e-playwright-adoption.md) — Node sub-project, Chromium only, rejected alternatives
 - [E2E isolated environment](./pages/e2e-isolated-environment.md) — test env, own sqlite DB, port 4500, run.sh orchestration

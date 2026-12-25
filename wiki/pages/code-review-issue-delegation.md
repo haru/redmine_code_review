@@ -1,8 +1,8 @@
 ---
 title: Review ↔ Issue delegation
 type: component
-sources: [S001, S007, S008, S014, S020, S055]
-updated: 2026-12-23
+sources: [S001, S007, S008, S014, S020, S055, S059, S061]
+updated: 2026-12-25
 ---
 
 # Review ↔ Issue delegation
@@ -13,6 +13,8 @@ updated: 2026-12-23
 `subject` → `issue.subject`, `comment` → `issue.description`, `status_id` → `issue.status_id`, `user_id` → `issue.author_id`, `parent_id` → `issue.parent_issue_id` (S001, S007). Validations require `project_id`, `user_id`, `updated_by_id`, `issue`, `subject`, `action_type` and `line` (S007). This reuses Redmine's workflow, permissions and notifications (S001).
 
 The matching `code_reviews` columns no longer exist; see [Database schema](./database-schema.md) (S020).
+
+Because the content is in the issue, `visible?` delegates to `Issue#visible?` ([Who may see a review](./review-visibility.md)) (S059). `parent_id` returns a refused input value when the user may not view the named parent (S059).
 
 ## Lifecycle
 Status is inherited from the issue: `is_closed?` returns `issue.closed?` (S007). `close()` and `reopen()` only assign the issue's status, to `IssueStatus.find(5)` and `IssueStatus.find(1)`, and do not save (S007).
@@ -28,7 +30,7 @@ Status is inherited from the issue: `is_closed?` returns `issue.closed?` (S007).
 The `Issue` patch adds `has_one :code_review` and `has_one :code_review_assignment`, both `dependent: :destroy` (S014). Deleting the issue therefore deletes its review or assignment. This is why `CodeReviewsController#destroy` removes the issue only (S055, S014). The module holding the patch's instance methods, `IssueInstanceMethodsCodeReview`, is empty (S014).
 
 ## Assignments
-`open_assignment_issues()` finds related `CodeReviewAssignment` records, keeps open ones assigned to a user, and returns their issues. It gathers assignments from the review's `change`, `changeset` and `attachment` (S007).
+`open_assignment_issues()` finds related `CodeReviewAssignment` records, keeps open ones assigned to a user whose issue the current user may view (S061), and returns their issues. It gathers assignments from the review's `change`, `changeset` and `attachment` (S007).
 
 The method has no side effects. The issue relations and watchers created for open assignments are made by the controller's `new` action (S008); see [Review creation flow](./code-review-creation-flow.md). S001 attributes that work to the model method, which is wrong (S007).
 

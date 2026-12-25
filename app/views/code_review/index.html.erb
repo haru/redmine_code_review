@@ -22,7 +22,7 @@
     <%=h l(:code_reviews) %>
   </h2>
 
-  <% if @all_review_count > 0 %>
+  <% if @review_count > 0 %>
     <p>
       <% index_url = url_for(:controller => 'code_review', :action=>'index', :id => @project) %>
       <%= form_tag({:controller => 'code_review', :action=>'index', :id => @project}, :id => 'optionform') do %>
@@ -67,8 +67,10 @@
             <td class="subject">
               <%=h  review.issue.subject %>
             </td>
+            <% target_visible = review.target_visible? -%>
             <td class="path">
               <%
+              if target_visible
               review_path = review.path.to_s
               codepath = review_path
               if (review_path.length > 55)
@@ -76,10 +78,11 @@
               end
               -%>
               <%= link_to(codepath, {:controller => 'code_reviews', :action => 'show', :id => review.id}, :title => review_path) -%>
+              <% end -%>
            </td>
             <td><%=h review.line %></td>
-            <td><%=h review.revision %></td>
-            <td><%=h review.committer %></td>
+            <td><%=h review.revision if target_visible %></td>
+            <td><%=h review.committer if target_visible %></td>
             <td><%=h review.user.name %></td>
             <td><%=h format_time(review.created_at) %></td>
           </tr>
