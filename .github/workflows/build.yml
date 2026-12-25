@@ -127,7 +127,7 @@ jobs:
         uses: actions/setup-node@v7
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: test/e2e/package-lock.json
       - name: E2E
@@ -168,7 +168,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - name: Install
         run: npm ci
@@ -211,7 +211,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - name: Install
         run: npm ci
