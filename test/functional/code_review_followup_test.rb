@@ -151,11 +151,13 @@ class CodeReviewFollowupTest < ActionController::TestCase
     FactoryBot.create(:code_review_assignment, issue: request_ticket, change: @change)
 
     assert_difference "CodeReview.count" do
-      assert_no_difference [ "IssueRelation.count", "Watcher.count" ] do
+      assert_no_difference "IssueRelation.count" do
         post :new, params: { id: 1, action_type: "diff",
                              review: { line: 1, change_id: @change.id, subject: "s", comment: "c" } }
       end
     end
+    # Not Watcher.count: Redmine itself may let the reviewer watch their own new ticket.
+    assert_not_includes CodeReview.last.issue.watcher_user_ids, author.id
   end
 
   test "a relation that cannot be saved is explained in the form" do
