@@ -39,7 +39,7 @@ env:
 jobs:
   rubocop:
     runs-on: ubuntu-latest
-    container: ruby:4.0
+    container: ruby:4.1
     steps:
       - uses: actions/checkout@v7
       - name: RuboCop
